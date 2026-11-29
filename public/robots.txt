@@ -3,6 +3,9 @@
 # space is millions of URLs and each one runs a Pages Function.
 User-agent: GPTBot
 User-agent: meta-externalagent
+User-agent: GoogleOther
+User-agent: DataForSeoBot
+User-agent: SemrushBot
 Disallow: /*p2=
 Allow: /
 
