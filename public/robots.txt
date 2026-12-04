@@ -11,5 +11,7 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /awards-results
 
 Sitemap: https://h2h.puck.no/sitemap.xml

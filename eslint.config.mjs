@@ -4,14 +4,14 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
-  { ignores: ["public/katex/**", "public/data/**", "node_modules/**"] },
+  { ignores: ["public/katex/**", "public/data/**", "node_modules/**", ".wrangler/**"] },
   js.configs.recommended,
   {
     files: ["public/**/*.js"],
     languageOptions: { sourceType: "module", globals: { ...globals.browser } },
   },
   {
-    files: ["functions/**/*.js"],
+    files: ["functions/**/*.js", "lib/**/*.js"],
     languageOptions: { sourceType: "module", globals: { ...globals.serviceworker } },
   },
   {

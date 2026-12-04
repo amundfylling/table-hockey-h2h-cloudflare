@@ -17,6 +17,12 @@ exploration interface with zero runtime database queries.
   JSON-LD for crawlers that do not run scripts (hidden in browsers; `main.js` removes it on
   start), reading only the small `data/og/{id}.json` files; `tournament.js` does the same head
   work for tournament pages; `h2h/` serves legacy share links.
+* Puck Awards (`/awards`, `/awards-results`): the federation's nomination form. Categories and
+  limits are in `public/js/awards-config.js`, past winners in `public/js/awards-history.js`.
+  `functions/api/awards.js` stores nominations in the D1 database bound as `AWARDS_DB` (tables
+  are made on first use by `lib/awards-db.js`) and only ever returns counts;
+  `functions/api/awards/results.js` returns everything behind the Pages secret
+  `AWARDS_ADMIN_TOKEN`. `AWARDS_CLOSED=1` closes the form.
 * Search: the build writes `public/sitemap.xml` as an index of `public/sitemaps/*.xml` (site
   pages, every player, tournament and pair, at most 50,000 links per file). `public/llms.txt`
   describes the site for AI tools. After each deploy, `scripts/indexnow.py` submits pages whose

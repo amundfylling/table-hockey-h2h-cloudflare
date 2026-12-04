@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="nb">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Puck Awards 2026 · Nominer årets pucker</title>
+  <meta name="description" content="Nominer kandidatene til Puck Awards 2026. Vinnerne kåres av deltakerne på NM-banketten." />
+  <meta name="theme-color" content="#0F1113" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Table Hockey H2H" />
+  <meta property="og:title" content="Puck Awards 2026 · Nominer årets pucker" />
+  <meta property="og:description" content="Seks pucker skal deles ut på NM-banketten. Hvem fortjener dem?" />
+  <meta property="og:url" content="https://h2h.puck.no/awards" />
+  <meta property="og:image" content="https://h2h.puck.no/og-default.png" />
+  <link rel="canonical" href="https://h2h.puck.no/awards" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+  <link rel="stylesheet" href="styles.css?v=20261112-seo" />
+  <link rel="stylesheet" href="awards.css?v=20261204" />
+  <!-- Every module the page script imports, so the browser fetches them at once instead of
+       one import level at a time. tests-js/routes.test.mjs checks this list. -->
+  <link rel="modulepreload" href="js/awards-config.js" />
+  <link rel="modulepreload" href="js/awards-history.js" />
+  <link rel="modulepreload" href="js/chrome.js" />
+  <link rel="modulepreload" href="js/constants.js" />
+  <link rel="modulepreload" href="js/state.js" />
+  <link rel="modulepreload" href="js/theme.js" />
+</head>
+
+<body data-home="false" class="awards-page">
+  <a class="skip-link" href="#main">Hopp til skjemaet</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./?home" data-nav="home" aria-label="Table Hockey H2H, home">
+        <img class="mark" src="nbhf-logo.png" alt="" width="24" height="36" />
+        <span class="brand-name">Table Hockey H2H</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="./?home" data-nav="home">Head-to-head</a>
+        <a href="leaderboard">Leaderboard</a>
+        <a href="tournaments">Tournaments</a>
+        <a href="./#records" data-nav="records">Records</a>
+        <a href="./#rivalries" data-nav="rivalries">Rivalries</a>
+        <a href="./#players" data-nav="players">Players</a>
+      </nav>
+      <a id="header-search" class="header-search" href="./?home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <span class="header-search-label">Search players</span>
+        </a>
+      <div class="topbar-actions">
+        <a id="mobile-search" class="icon-button only-m" href="./?home" aria-label="Search players">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+        </a>
+        <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-pressed="false"
+          aria-label="Switch to dark mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 7.4A9 9 0 1 1 12 3z"></path>
+          </svg>
+          <span class="sr-only">Dark mode</span>
+        </button>
+        <button id="menu-toggle" class="icon-button only-m" type="button" aria-label="Open menu"
+          aria-controls="mobile-menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16"></path>
+            <path d="M4 12h16"></path>
+            <path d="M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav id="mobile-menu" class="mobile-menu" aria-label="Main" hidden>
+      <div class="wrap">
+        <a href="./?home" data-nav="home">Head-to-head</a>
+        <a href="leaderboard">Leaderboard</a>
+        <a href="tournaments">Tournaments</a>
+        <a href="./#records" data-nav="records">Records</a>
+        <a href="./#rivalries" data-nav="rivalries">Rivalries</a>
+        <a href="./#players" data-nav="players">Players</a>
+      </div>
+    </nav>
+  </header>
+  <main id="main" class="aw-main">
+    <section class="aw-hero" aria-labelledby="aw-title">
+      <div class="aw-spot" aria-hidden="true"></div>
+      <div class="wrap aw-hero-inner">
+        <div class="aw-hero-copy">
+          <p class="aw-eyebrow">Norges Bordhockeyforbund · NM-banketten</p>
+          <h1 id="aw-title" class="aw-title">Puck Awards <span class="aw-year" id="aw-year">2026</span></h1>
+          <p class="aw-lead">Seks pucker deles ut for gode og dårlige prestasjoner, ved bordet og utenfor,
+            fra forrige NM til årets. Du nominerer, deltakerne på banketten kårer vinnerne.</p>
+          <dl class="aw-tally" aria-live="polite">
+            <div><dt>Nominasjoner</dt><dd id="aw-total-noms">–</dd></div>
+            <div><dt>Innsendte skjema</dt><dd id="aw-total-subs">–</dd></div>
+            <div><dt>Pucker</dt><dd>6</dd></div>
+          </dl>
+        </div>
+        <div class="aw-hero-art">
+          <svg class="aw-puck" viewBox="0 0 240 200" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="aw-side" x1="0" x2="1">
+                <stop offset="0" stop-color="#0b0c0d" />
+                <stop offset="0.45" stop-color="#2a2e33" />
+                <stop offset="1" stop-color="#070808" />
+              </linearGradient>
+              <radialGradient id="aw-top" cx="0.38" cy="0.3" r="0.8">
+                <stop offset="0" stop-color="#3a3f45" />
+                <stop offset="0.6" stop-color="#1a1d20" />
+                <stop offset="1" stop-color="#0d0f10" />
+              </radialGradient>
+              <linearGradient id="aw-ring" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#F7A27F" />
+                <stop offset="0.5" stop-color="#D4532A" />
+                <stop offset="1" stop-color="#8F3214" />
+              </linearGradient>
+            </defs>
+            <ellipse class="aw-puck-shadow" cx="120" cy="178" rx="96" ry="14" />
+            <path d="M20 92v34c0 26 45 47 100 47s100-21 100-47V92z" fill="url(#aw-side)" />
+            <path d="M20 112c0 26 45 47 100 47s100-21 100-47" fill="none" stroke="url(#aw-ring)" stroke-width="5" />
+            <ellipse cx="120" cy="92" rx="100" ry="47" fill="url(#aw-top)" />
+            <ellipse cx="120" cy="92" rx="78" ry="35" fill="none" stroke="url(#aw-ring)" stroke-width="2.5" />
+            <text x="120" y="88" text-anchor="middle" class="aw-puck-word">PUCK</text>
+            <text x="120" y="108" text-anchor="middle" class="aw-puck-sub">AWARDS</text>
+            <path class="aw-puck-shine" d="M52 70c22-16 58-24 92-20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap aw-body">
+      <p id="aw-notice" class="aw-notice" role="status" hidden></p>
+      <p class="aw-secret">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect>
+          <path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+        <span>Hemmelig til banketten. Ingen ser hvem du nominerer; her vises bare hvor mange som er nominert i hver kategori.
+          Fyll inn så mange kategorier du vil.</span>
+      </p>
+
+      <form id="aw-form" class="aw-form" novalidate>
+        <ol id="aw-cards" class="aw-cards"></ol>
+        <div class="aw-hp" aria-hidden="true">
+          <label for="aw-website">Nettside</label>
+          <input id="aw-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <datalist id="aw-players"></datalist>
+
+        <div class="aw-dock">
+          <div class="aw-dock-inner">
+            <div class="aw-progress">
+              <span id="aw-dots" class="aw-dots" aria-hidden="true"></span>
+              <span id="aw-progress-text">0 av 6 fylt ut</span>
+            </div>
+            <p id="aw-error" class="aw-error" role="alert" hidden></p>
+            <button id="aw-submit" class="aw-submit" type="submit" disabled>
+              <span>Send nominasjoner</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <section id="aw-done" class="aw-done" hidden tabindex="-1" aria-labelledby="aw-done-title">
+        <svg class="aw-goal" viewBox="0 0 320 150" aria-hidden="true" focusable="false">
+          <defs>
+            <pattern id="aw-net" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-20)">
+              <path d="M0 0h10M0 0v10" stroke="currentColor" stroke-width="1" opacity="0.35" />
+            </pattern>
+          </defs>
+          <path class="aw-goal-rink" d="M0 132h320" />
+          <path class="aw-goal-net" d="M216 40h80l12 92h-104z" fill="url(#aw-net)" />
+          <path class="aw-goal-frame" d="M204 132V40h92l12 92" />
+          <g class="aw-goal-puck">
+            <ellipse cx="0" cy="0" rx="16" ry="6" />
+            <rect x="-16" y="0" width="32" height="7" />
+            <ellipse class="aw-goal-puck-top" cx="0" cy="0" rx="16" ry="6" />
+          </g>
+          <g class="aw-goal-sparks">
+            <path d="M250 22l-4-14M266 26l8-12M236 28l-10-8M280 34l12-4" />
+          </g>
+        </svg>
+        <h2 id="aw-done-title" class="aw-done-title">Mål!</h2>
+        <p class="aw-done-text">Nominasjonene dine er levert. Vinnerne kåres på NM-banketten.</p>
+        <p class="aw-done-actions"><button id="aw-again" class="aw-ghost" type="button">Nominer flere</button>
+          <a class="aw-ghost" href="./?home">Til head-to-head</a></p>
+      </section>
+
+      <section class="aw-hof" aria-labelledby="aw-hof-title">
+        <div class="aw-hof-head">
+          <div>
+            <p class="aw-hof-eyebrow">Hall of fame</p>
+            <h2 id="aw-hof-title" class="aw-hof-title">Tidligere vinnere</h2>
+          </div>
+          <p class="aw-hof-source">Fra <a href="https://wiki.puck.no/Puck%20Awards/" target="_blank" rel="noopener">Puckwiki</a>,
+            med pucker som ikke deles ut lenger.</p>
+        </div>
+        <div id="aw-hof-years" class="aw-hof-years" role="group" aria-label="Velg år"></div>
+        <ul id="aw-hof-panel" class="aw-hof-panel" aria-live="polite"></ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <section class="data-sources" aria-labelledby="data-sources-title">
+        <h2 id="data-sources-title" class="data-sources-title">Data sources</h2>
+        <ul id="data-sources-list" class="data-sources-list">
+          <li><a href="https://th.sportscorpion.com/" target="_blank" rel="noopener">th.sportscorpion.com</a></li>
+          <li><a href="https://resultat.bordshockey.se/" target="_blank" rel="noopener">resultat.bordshockey.se</a></li>
+          <li><a href="https://table-hockey.eu/" target="_blank" rel="noopener">table-hockey.eu</a></li>
+          <li><a href="https://stiga.trefik.cz/" target="_blank" rel="noopener">stiga.trefik.cz</a></li>
+          <li><a href="https://escore.live/" target="_blank" rel="noopener">escore.live</a></li>
+          <li><a href="https://galdahokejs.lv/" target="_blank" rel="noopener">galdahokejs.lv</a></li>
+        </ul>
+      </section>
+      <div class="footer-meta">
+        <p class="footer-links"><a href="guide">Guide</a><a href="changelog">Changelog</a></p>
+        <p id="home-stats" class="footer-stats" hidden></p>
+        <p id="data-freshness" class="data-freshness" hidden></p>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/awards-page.js?v=20261204"></script>
+</body>
+
+</html>

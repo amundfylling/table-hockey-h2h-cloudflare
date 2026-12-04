@@ -32,3 +32,10 @@
   Cache-Control: no-cache
 /tournaments
   Cache-Control: no-cache
+/awards
+  Cache-Control: no-cache
+/awards.css
+  Cache-Control: no-cache
+/awards-results
+  Cache-Control: no-store
+  X-Robots-Tag: noindex

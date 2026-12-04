@@ -1,0 +1,1099 @@
+/* Puck Awards (awards.html, awards-results.html). Loaded after styles.css and built on its
+   tokens. The hero is a banquet-night band that stays dark in both themes; the cards below
+   follow the site theme. Font sizes use the six --fs tokens only. */
+
+.awards-page {
+  --aw-night: #0B0D0F;
+  --aw-night-2: #15191D;
+  --aw-glow: rgba(212, 83, 42, 0.55);
+  --aw-gold: #F2B66D;
+  --aw-orange: #D4532A;
+  --aw-orange-hi: #F07A52;
+}
+
+.aw-main {
+  padding-bottom: 32px;
+}
+
+/* ── Hero ───────────────────────────────────────────────────────────── */
+.aw-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #F3F1EC;
+  background:
+    radial-gradient(120% 90% at 85% 10%, rgba(212, 83, 42, 0.28), transparent 55%),
+    radial-gradient(80% 70% at 0% 100%, rgba(29, 106, 89, 0.22), transparent 60%),
+    linear-gradient(180deg, var(--aw-night-2), var(--aw-night));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* A slow spotlight sweeping the stage. */
+.aw-spot {
+  position: absolute;
+  inset: -40% -10% auto;
+  height: 180%;
+  z-index: -1;
+  background: conic-gradient(from 200deg at 70% 0%, transparent 0deg, rgba(255, 236, 214, 0.09) 18deg,
+      transparent 36deg, transparent 300deg, rgba(255, 236, 214, 0.06) 320deg, transparent 340deg);
+  animation: aw-sweep 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.aw-hero::after {
+  /* Rink lines along the bottom edge. */
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--aw-orange) 20%, var(--aw-gold) 50%, var(--aw-orange) 80%, transparent);
+  opacity: 0.8;
+}
+
+.aw-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  align-items: center;
+  gap: 32px;
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+
+.aw-eyebrow {
+  margin: 0 0 14px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aw-gold);
+}
+
+.aw-title {
+  margin: 0;
+  font-family: var(--num);
+  font-weight: 600;
+  /* The one display size above the six-size scale, derived from the largest token. */
+  font-size: calc(var(--fs-2xl) * 1.9);
+  line-height: 0.9;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+.aw-year {
+  display: inline-block;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--aw-orange-hi);
+  background: linear-gradient(180deg, #FFD3B8, var(--aw-orange-hi) 55%, var(--aw-orange));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.aw-lead {
+  max-width: 36rem;
+  margin: 26px 0 0;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: #C9CDD1;
+}
+
+.aw-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 28px 0 0;
+}
+
+.aw-tally div {
+  min-width: 112px;
+  padding: 10px 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.aw-tally dt {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9AA2AA;
+}
+
+.aw-tally dd {
+  margin: 2px 0 0;
+  font-family: var(--num);
+  font-weight: 600;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: #fff;
+}
+
+.aw-hero-art {
+  display: flex;
+  justify-content: center;
+}
+
+.aw-puck {
+  width: min(100%, 340px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 30px 40px var(--aw-glow));
+  animation: aw-float 5s ease-in-out infinite;
+}
+
+.aw-puck-shadow {
+  fill: rgba(0, 0, 0, 0.55);
+  animation: aw-shadow 5s ease-in-out infinite;
+  transform-origin: 120px 178px;
+}
+
+.aw-puck-word,
+.aw-puck-sub {
+  font-family: var(--num);
+  font-weight: 600;
+  fill: #F3F1EC;
+  letter-spacing: 0.18em;
+}
+
+.aw-puck-word {
+  font-size: 30px;
+}
+
+.aw-puck-sub {
+  font-size: 13px;
+  fill: var(--aw-gold);
+  letter-spacing: 0.42em;
+}
+
+.aw-puck-shine {
+  opacity: 0.22;
+}
+
+/* ── Body ───────────────────────────────────────────────────────────── */
+.aw-body {
+  padding-top: 28px;
+  scroll-margin-top: 72px;
+}
+
+.aw-secret {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  max-width: 48rem;
+  margin: 0 0 24px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.aw-secret svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--b-text);
+}
+
+.aw-notice {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--b);
+  border-radius: 10px;
+  background: var(--b-tint);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.aw-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.aw-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.aw-card:focus-within {
+  border-color: var(--ink-3);
+}
+
+.aw-card.is-filled {
+  border-color: var(--b);
+  box-shadow: 0 10px 28px rgba(212, 83, 42, 0.14);
+}
+
+.aw-card.just-filled {
+  animation: aw-bump 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.aw-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.aw-card-titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.aw-card-name {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.aw-badge {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F7D49A, var(--aw-gold));
+  color: #3A2306;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.aw-count {
+  margin: 3px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.aw-count-num {
+  font-family: var(--num);
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  color: var(--ink);
+  line-height: 1;
+}
+
+.aw-blurb {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* The puck medallion: dark rubber with the number, orange with a tick once filled. */
+.aw-medal {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+}
+
+.aw-medal-face {
+  fill: #16191C;
+  transition: fill 0.25s ease;
+}
+
+.aw-medal-ring {
+  fill: none;
+  stroke: var(--aw-gold);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+.aw-medal-num {
+  font-family: var(--num);
+  font-weight: 600;
+  font-size: 18px;
+  fill: #F3F1EC;
+  transition: opacity 0.2s ease;
+}
+
+.aw-medal-check {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.35s ease 0.05s;
+}
+
+.is-filled .aw-medal-face {
+  fill: var(--aw-orange);
+}
+
+.is-filled .aw-medal-num {
+  opacity: 0;
+}
+
+.is-filled .aw-medal-check {
+  stroke-dashoffset: 0;
+}
+
+body[data-theme="dark"] .aw-medal-face {
+  fill: #050607;
+}
+
+body[data-theme="dark"] .is-filled .aw-medal-face {
+  fill: var(--aw-orange);
+}
+
+.aw-field {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.aw-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.aw-input,
+.aw-reason {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--sunk);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  padding: 12px 14px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.aw-input {
+  height: 48px;
+}
+
+.aw-reason {
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.45;
+}
+
+.aw-input::placeholder,
+.aw-reason::placeholder {
+  color: var(--ink-3);
+}
+
+.aw-input:focus,
+.aw-reason:focus {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  background: var(--surface);
+}
+
+.is-filled .aw-input {
+  border-color: var(--b);
+  background: var(--surface);
+}
+
+.aw-link {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aw-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.aw-reason-wrap {
+  display: grid;
+  gap: 6px;
+}
+
+.aw-reason-wrap[hidden],
+.aw-link[hidden] {
+  display: none;
+}
+
+/* Honeypot for bots: off screen, never seen or focused by people. */
+.aw-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ── Sticky send bar ────────────────────────────────────────────────── */
+.aw-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin: 24px -24px 0;
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, var(--bg) 30%);
+}
+
+.aw-dock-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 10px 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: var(--aw-night-2);
+  color: #E9EBED;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+}
+
+.aw-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.aw-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.aw-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2C3238;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.4);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.aw-dots i.on {
+  background: var(--aw-orange-hi);
+  transform: scale(1.15);
+}
+
+.aw-error {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0 8px 4px 0;
+  color: #FFB59C;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.aw-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--aw-orange-hi), var(--aw-orange) 60%, #A93F1C);
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.aw-submit svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s ease;
+}
+
+.aw-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(212, 83, 42, 0.45);
+}
+
+.aw-submit:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
+.aw-submit:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.aw-submit:disabled {
+  background: #2C3238;
+  color: #8A929B;
+  cursor: not-allowed;
+}
+
+.aw-submit.is-sending svg {
+  animation: aw-nudge 0.6s ease-in-out infinite;
+}
+
+/* ── After sending ─────────────────────────────────────────────────── */
+.aw-done {
+  max-width: 560px;
+  margin: 8px auto 0;
+  padding: 32px 24px 36px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+  outline: none;
+}
+
+.aw-goal {
+  width: min(100%, 360px);
+  height: auto;
+  color: var(--ink);
+  overflow: visible;
+}
+
+.aw-goal-rink {
+  stroke: var(--line-2);
+  stroke-width: 2;
+}
+
+.aw-goal-frame {
+  fill: none;
+  stroke: var(--aw-orange);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.aw-goal-puck ellipse,
+.aw-goal-puck rect {
+  fill: #16191C;
+}
+
+.aw-goal-puck .aw-goal-puck-top {
+  fill: #2B3035;
+}
+
+.aw-goal-puck {
+  transform: translate(250px, 124px);
+}
+
+.aw-goal-sparks path {
+  fill: none;
+  stroke: var(--aw-gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.aw-done.play .aw-goal-puck {
+  animation: aw-shot 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.aw-done.play .aw-goal-net {
+  animation: aw-net 0.5s ease-out 0.75s both;
+  transform-origin: 300px 86px;
+}
+
+.aw-done.play .aw-goal-sparks path {
+  animation: aw-spark 0.7s ease-out 0.8s both;
+}
+
+.aw-done-title {
+  margin: 10px 0 4px;
+  font-family: var(--num);
+  font-weight: 600;
+  font-size: var(--fs-2xl);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--b-text);
+}
+
+.aw-done.play .aw-done-title {
+  animation: aw-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.8s both;
+}
+
+.aw-done-text {
+  margin: 0 auto;
+  max-width: 26rem;
+  color: var(--ink-2);
+}
+
+.aw-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 22px 0 0;
+}
+
+.aw-ghost {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.aw-ghost:hover {
+  border-color: var(--ink-3);
+  background: var(--ui-soft);
+}
+
+/* ── Results page ──────────────────────────────────────────────────── */
+.aw-login {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  max-width: 520px;
+}
+
+.aw-login .aw-field {
+  flex: 1;
+  min-width: 200px;
+}
+
+.aw-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.aw-results ol {
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.aw-results li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.aw-results li:first-child {
+  border-top: 0;
+}
+
+.aw-results .aw-r-name {
+  font-weight: 600;
+}
+
+.aw-results .aw-r-n {
+  font-family: var(--num);
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+
+.aw-results .aw-r-more {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.aw-results .aw-r-more q {
+  display: block;
+  margin-top: 4px;
+}
+
+.aw-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* ── Motion ────────────────────────────────────────────────────────── */
+@keyframes aw-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-12px) rotate(1deg); }
+}
+
+@keyframes aw-shadow {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.88); opacity: 0.7; }
+}
+
+@keyframes aw-sweep {
+  from { transform: rotate(-8deg); }
+  to { transform: rotate(8deg); }
+}
+
+@keyframes aw-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+@keyframes aw-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+
+@keyframes aw-shot {
+  0% { transform: translate(20px, 124px) scale(0.9); }
+  70% { transform: translate(262px, 120px) scale(1); }
+  100% { transform: translate(250px, 124px) scale(1); }
+}
+
+@keyframes aw-net {
+  0% { transform: scaleX(1); }
+  40% { transform: scaleX(1.08); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes aw-spark {
+  0% { opacity: 0; transform: translateY(6px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+
+@keyframes aw-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aw-spot,
+  .aw-puck,
+  .aw-puck-shadow,
+  .aw-card.just-filled,
+  .aw-done.play .aw-goal-puck,
+  .aw-done.play .aw-goal-net,
+  .aw-done.play .aw-goal-sparks path,
+  .aw-done.play .aw-done-title,
+  .aw-submit.is-sending svg {
+    animation: none;
+  }
+}
+
+/* ── Phones ────────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .aw-hero-inner {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding-top: 28px;
+    padding-bottom: 32px;
+  }
+
+  .aw-hero-art {
+    position: absolute;
+    top: 12px;
+    right: 8px;
+    width: 92px;
+  }
+
+  .aw-puck {
+    width: 92px;
+  }
+
+  .aw-eyebrow {
+    padding-right: 100px;
+    line-height: 1.5;
+  }
+
+  .aw-title {
+    font-size: calc(var(--fs-2xl) * 1.3);
+    margin-top: 6px;
+  }
+
+  .aw-lead {
+    margin-top: 18px;
+  }
+
+  .aw-tally {
+    margin-top: 20px;
+    gap: 8px;
+  }
+
+  .aw-tally div {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px 10px;
+  }
+
+  /* The fixed "6 pucks" tile is the one phones can do without. */
+  .aw-tally div:last-child {
+    display: none;
+  }
+
+  .aw-tally dd {
+    font-size: var(--fs-lg);
+  }
+
+  .aw-cards,
+  .aw-results {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .aw-card {
+    padding: 16px;
+  }
+
+  .aw-dock {
+    margin: 16px -16px 0;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .aw-dock-inner {
+    padding: 8px 8px 8px 14px;
+    gap: 8px;
+  }
+
+  .aw-progress {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: var(--fs-xs);
+  }
+
+  .aw-dots i {
+    width: 10px;
+    height: 10px;
+  }
+
+  .aw-submit {
+    padding: 0 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .aw-title {
+    font-size: calc(var(--fs-2xl) * 1.15);
+  }
+
+  .aw-submit span {
+    font-size: var(--fs-sm);
+  }
+}
+
+/* ── Last winner on each card ──────────────────────────────────────── */
+.aw-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  margin: -2px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.aw-last svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  color: #B7832F;
+}
+
+.aw-last a,
+.aw-last [data-winner] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.aw-last a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+
+.aw-last-year {
+  font-family: var(--num);
+  font-weight: 600;
+}
+
+/* ── Hall of fame ──────────────────────────────────────────────────── */
+.aw-hof {
+  margin-top: 48px;
+  padding: 24px;
+  border-radius: 12px;
+  color: #E9EBED;
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(242, 182, 109, 0.16), transparent 55%),
+    linear-gradient(180deg, var(--aw-night-2), var(--aw-night));
+}
+
+.aw-hof-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.aw-hof-eyebrow {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aw-gold);
+}
+
+.aw-hof-title {
+  margin: 4px 0 0;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.aw-hof-source {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: #9AA2AA;
+}
+
+.aw-hof-source a,
+.aw-plate a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.3);
+  text-underline-offset: 3px;
+}
+
+.aw-hof-years {
+  display: flex;
+  gap: 6px;
+  margin: 18px -24px 0;
+  padding: 2px 24px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.aw-hof-years::-webkit-scrollbar {
+  display: none;
+}
+
+.aw-year-chip {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: #C9CDD1;
+  font-family: var(--num);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+.aw-year-chip:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #fff;
+}
+
+.aw-year-chip[aria-pressed="true"] {
+  border-color: var(--aw-gold);
+  background: var(--aw-gold);
+  color: #2A1A05;
+}
+
+.aw-year-chip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.aw-hof-panel {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.aw-plate {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid rgba(242, 182, 109, 0.22);
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  animation: aw-plate-in 0.35s ease both;
+}
+
+.aw-plate:nth-child(2) { animation-delay: 0.04s; }
+.aw-plate:nth-child(3) { animation-delay: 0.08s; }
+.aw-plate:nth-child(4) { animation-delay: 0.12s; }
+.aw-plate:nth-child(5) { animation-delay: 0.16s; }
+.aw-plate:nth-child(6) { animation-delay: 0.2s; }
+
+.aw-plate-puck {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aw-gold);
+}
+
+.aw-plate-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.35;
+}
+
+@keyframes aw-plate-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aw-plate {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .aw-hof {
+    margin: 36px -16px 0;
+    padding: 20px 16px;
+    border-radius: 0;
+  }
+
+  .aw-hof-years {
+    margin: 16px -16px 0;
+    padding: 2px 16px 6px;
+  }
+
+  .aw-hof-panel {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
