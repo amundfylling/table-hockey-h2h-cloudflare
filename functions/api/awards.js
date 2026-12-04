@@ -13,11 +13,65 @@ import {
 } from "../../public/js/awards-config.js";
 import { ensureSchema, json, readCounts, sha256Hex } from "../../lib/awards-db.js";
 
+const encoder = new TextEncoder();
+
+function secret(env) {
+  return env.AWARDS_SALT || env.AWARDS_ADMIN_TOKEN || "puck";
+}
+
+async function sign(text, key) {
+  const cryptoKey = await crypto.subtle.importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(text));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+
+// The form gets a signed timestamp when it loads (GET) and sends it back. A post whose token
+// is missing, forged, fresher than MIN_FILL_MS or older than a day did not come from someone
+// who opened the page and filled it in. Signed with AWARDS_SALT (or the admin token), so a
+// script cannot make its own.
+export async function issueToken(env, now = Date.now()) {
+  return `${now}.${await sign(String(now), secret(env))}`;
+}
+
+export async function tokenAge(env, token, now = Date.now()) {
+  const [stamp, mac] = String(token || "").split(".");
+  if (!/^\d{13}$/.test(stamp || "") || !mac) return null;
+  if ((await sign(stamp, secret(env))) !== mac) return null;
+  return now - Number(stamp);
+}
+
+// The body as text, or null once it passes `limit` bytes; stops reading there, so a body with
+// no Content-Length cannot make the Worker buffer more than the limit.
+export async function readLimited(request, limit) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
 // Spam guards. A whole banquet hall can share one IP, so the per-IP limit is generous: it
 // stops a script, not a table of friends.
 export const PER_IP_PER_HOUR = 30;
 export const MIN_FILL_MS = 2500;
 const MAX_BODY = 8 * 1024;
+const MAX_TOKEN_AGE_MS = 24 * 3600_000;
 const VOTER_RE = /^[a-z0-9-]{8,64}$/i;
 
 const clean = (value, max) =>
@@ -54,9 +108,9 @@ export async function onRequestGet({ env }) {
   if (!env.AWARDS_DB) return json({ year: YEAR, open: false, ready: false }, 200);
   const counts = await readCounts(env.AWARDS_DB);
   return json(
-    { year: YEAR, open: !closed(env), ready: true, ...counts },
+    { year: YEAR, open: !closed(env), ready: true, token: await issueToken(env), ...counts },
     200,
-    { "cache-control": "public, max-age=30" },
+    { "cache-control": "no-store" },
   );
 }
 
@@ -69,8 +123,8 @@ export async function onRequestPost({ request, env }) {
   if (length > MAX_BODY) return json({ error: "For mye tekst." }, 413);
   let body;
   try {
-    const text = await request.text();
-    if (text.length > MAX_BODY) return json({ error: "For mye tekst." }, 413);
+    const text = await readLimited(request, MAX_BODY);
+    if (text == null) return json({ error: "For mye tekst." }, 413);
     body = JSON.parse(text);
   } catch {
     return json({ error: "Skjemaet kom ikke fram riktig. Prøv igjen." }, 400);
@@ -79,9 +133,13 @@ export async function onRequestPost({ request, env }) {
   const parsed = parseNominations(body);
   if (parsed.error) return json({ error: parsed.error }, 400);
 
-  // A filled-in hidden field or a form sent within a blink is a bot: answer as if it worked
-  // so it learns nothing, and store nothing.
-  if (body.website || Number(body.elapsed) < MIN_FILL_MS) {
+  // A filled-in hidden field, or a form without a valid token from a page loaded at least a
+  // moment ago, is a bot: answer as if it worked so it learns nothing, and store nothing.
+  const age = await tokenAge(env, body.token);
+  if (age == null || age > MAX_TOKEN_AGE_MS) {
+    return json({ error: "Siden er for gammel. Last den inn på nytt og send igjen." }, 400);
+  }
+  if (body.website || age < MIN_FILL_MS) {
     return json({ ok: true, year: YEAR, ...(await readCounts(db)) });
   }
 

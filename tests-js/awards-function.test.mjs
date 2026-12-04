@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
-import { MIN_FILL_MS, PER_IP_PER_HOUR, onRequestGet, onRequestPost, parseNominations } from "../functions/api/awards.js";
+import {
+  MIN_FILL_MS,
+  PER_IP_PER_HOUR,
+  issueToken,
+  onRequestGet,
+  onRequestPost,
+  parseNominations,
+  readLimited,
+} from "../functions/api/awards.js";
 import { groupNominations, onRequestGet as resultsGet } from "../functions/api/awards/results.js";
 import { resetSchemaFlag } from "../lib/awards-db.js";
 import { CATEGORIES, nomineeKey } from "../public/js/awards-config.js";
@@ -37,7 +45,9 @@ function fakeD1() {
   };
 }
 
-function post(env, body, ip = "203.0.113.7") {
+// A token from a page loaded ten seconds ago, unless the test gives its own.
+async function post(env, body, ip = "203.0.113.7") {
+  if (body.token === undefined) body = { ...body, token: await issueToken(env, Date.now() - 10_000) };
   return onRequestPost({
     env,
     request: new Request("https://h2h.example/api/awards", {
@@ -48,7 +58,7 @@ function post(env, body, ip = "203.0.113.7") {
   });
 }
 
-const human = (nominations) => ({ nominations, voter: "abcdef12-3456", website: "", elapsed: MIN_FILL_MS + 1000 });
+const human = (nominations) => ({ nominations, voter: "abcdef12-3456", website: "" });
 
 test("nominee spellings that differ only in case, accents and spacing count as one", () => {
   assert.equal(nomineeKey("  Ola  Nordmann! "), nomineeKey("ola nordmann"));
@@ -104,9 +114,42 @@ test("bots get a fake success and nothing is stored", async () => {
   const env = { AWARDS_DB: db };
   const trap = await post(env, { ...human({ sport: { name: "Spam" } }), website: "http://spam" });
   assert.equal((await trap.json()).ok, true);
-  const fast = await post(env, { ...human({ sport: { name: "Spam" } }), elapsed: 200 });
+  const fresh = await issueToken(env, Date.now() - MIN_FILL_MS / 2);
+  const fast = await post(env, { ...human({ sport: { name: "Spam" } }), token: fresh });
   assert.equal((await fast.json()).ok, true);
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM award_nominations").get().n, 0);
+});
+
+test("a form without a valid token from the page is turned away", async () => {
+  resetSchemaFlag();
+  const db = fakeD1();
+  const env = { AWARDS_DB: db, AWARDS_SALT: "salt" };
+  for (const token of ["", "nope", `${Date.now() - 10_000}.deadbeef`, await issueToken({ AWARDS_SALT: "other" }, Date.now() - 10_000)]) {
+    assert.equal((await post(env, { ...human({ sport: { name: "A" } }), token })).status, 400);
+  }
+  const old = await issueToken(env, Date.now() - 2 * 24 * 3600_000);
+  assert.equal((await post(env, { ...human({ sport: { name: "A" } }), token: old })).status, 400);
+  // The page's own token works.
+  const { token } = await (await onRequestGet({ env })).json();
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM award_nominations").get().n, 0);
+  const later = Number(token.split(".")[0]);
+  assert.ok(Math.abs(later - Date.now()) < 5000);
+});
+
+test("the body is read only up to the limit", async () => {
+  const big = new Request("https://h2h.example/api/awards", {
+    method: "POST",
+    body: new ReadableStream({
+      start(controller) {
+        for (let i = 0; i < 20; i += 1) controller.enqueue(new Uint8Array(1024));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  assert.equal(await readLimited(big, 8 * 1024), null);
+  const small = new Request("https://h2h.example/", { method: "POST", body: "{\"a\":\"ø\"}" });
+  assert.equal(await readLimited(small, 8 * 1024), '{"a":"ø"}');
 });
 
 test("one network can send a generous but limited number of forms an hour", async () => {

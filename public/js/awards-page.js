@@ -8,7 +8,6 @@ import { HISTORY, lastWinner } from "./awards-history.js";
 const VOTER_KEY = "puckAwardsVoter";
 const DRAFT_KEY = `puckAwardsDraft${YEAR}`;
 const numberFormat = new Intl.NumberFormat("nb-NO");
-const startedAt = Date.now();
 
 const $ = (id) => document.getElementById(id);
 const form = $("aw-form");
@@ -329,7 +328,7 @@ async function loadStatus() {
     const response = await fetch("/api/awards", { headers: { accept: "application/json" } });
     if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
-    status = { open: data.open !== false, ready: data.ready !== false };
+    status = { open: data.open !== false, ready: data.ready !== false, token: data.token };
     if (!status.ready) showNotice("Nominasjonene åpner snart. Kom tilbake litt senere!");
     else if (!status.open) showNotice("Nominasjonene er stengt. Vi ses på banketten!");
     if (status.ready) showCounts(data);
@@ -389,6 +388,8 @@ async function send(event) {
   submit.classList.add("is-sending");
   errorBox.hidden = true;
   try {
+    // The send needs the token the page got on load; fetch it now if that load failed.
+    if (!status.token) await loadStatus();
     const response = await fetch("/api/awards", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
@@ -396,7 +397,7 @@ async function send(event) {
         nominations,
         voter: voterId(),
         website: $("aw-website").value,
-        elapsed: Date.now() - startedAt,
+        token: status.token || "",
       }),
     });
     const data = await response.json().catch(() => ({}));
