@@ -138,6 +138,27 @@ async function checkView(context, base, view) {
       const title = await page.title();
       if (!title.includes(view.title)) problems.push(`title "${title}" lacks "${view.title}"`);
     }
+    if (view.name === "matchup" || view.name === "player") {
+      const destination = view.name === "matchup" ? "games" : "opponents";
+      const target = `[data-story="${destination}"]`;
+      const url = page.url();
+      await page.locator(`[data-jump="${destination}"]`).click({ timeout: 5000 });
+      if (!await page.locator(`${target} h2:focus`).count()) problems.push("jump lost focus");
+      await page.locator(".story-filters:visible").click({ timeout: 5000 });
+      if (!await page.locator("#controls-bar button:focus").count()) problems.push("filters lost focus");
+      if (url !== page.url()) problems.push("section jump changed the shared view");
+    }
+    if (view.name === "tournament") {
+      const links = page.locator(".t-series, .t-upset");
+      const missing = await links.evaluateAll((rows) => rows.filter((row) =>
+        (row.querySelectorAll("a.t-player").length === 2) !== Boolean(row.querySelector(".t-matchup"))
+      ).length);
+      if (missing) problems.push(`${missing} tournament matchups have inconsistent links`);
+      if (await page.locator("#t-final").count()) {
+        await page.locator('#t-jumps a[href="#t-final"]').click({ timeout: 5000 });
+        if (!page.url().endsWith("#t-final")) problems.push("final shortcut did not navigate");
+      }
+    }
     const h1 = await page.locator("h1").count();
     if (!h1) problems.push("page has no h1");
   } catch (error) {

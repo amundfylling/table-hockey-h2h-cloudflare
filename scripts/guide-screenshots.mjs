@@ -29,7 +29,7 @@ const BASE = process.env.GUIDE_BASE_URL || "https://h2h.puck.no/";
 // Two well-known players, so the screenshots show a real, close rivalry.
 const P1 = 9763; // Rainers Kalniņš
 const P2 = 391; // Edgars Caics
-const TOURNAMENT = 8070; // European Championship 2026 - OPEN
+const TOURNAMENT = 564473990; // European Championship 2026 - OPEN
 
 const DEVICES = {
   desk: { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 },
@@ -58,11 +58,11 @@ const FIGURES = [
   {
     id: "matchup",
     path: `./?p1=${P1}&p2=${P2}`,
-    clip: ["#summary-hero", "#controls-bar"],
+    clip: [".story-bar", "#summary-section"],
     markers: [
       [".board .score", [0.5, 0.05]],
       [".who.a .switch-trigger", { desk: [1.02, 0.5], phone: [0, 0, 0, -4] }],
-      [".forecast", { desk: [0, 0.62, -18, 0], phone: [0, 0, 10, 6] }],
+      [".forecast", { desk: [0, 0.5, -18, 0], phone: [0.95, 0.5] }],
       [".share-bar", { desk: [0, 0.5, -18, 0], phone: [0.02, 0.5] }],
       [{ desk: ".form-strip", phone: "#form-chips" }, { desk: [0, 0.5, -18, 0], phone: [0, 0.5] }],
       [".stage-card", { desk: [0, 0.5, -18, 0], phone: [0, 0.5] }],
@@ -111,7 +111,7 @@ const FIGURES = [
   {
     id: "player",
     path: `./?p1=${P1}`,
-    clip: ["#summary-hero", "#controls-bar"],
+    clip: [".story-bar", "#summary-section"],
     markers: [
       [".p-name", { desk: [0, 0.5, -20, 0], phone: [1, 0.5, -14, 0] }],
       [".player-hero .btn.primary", [0, 0]],
@@ -176,6 +176,7 @@ const FIGURES = [
       ["#t-meta", { desk: [0, 0.5, -18, 0], phone: [1, 0] }],
       ["#t-podium", { desk: [0, 0.5, -18, 0], phone: [1, 0] }],
       ["#t-upsets-section h2", { desk: [0, 0.5, -18, 0], phone: [1, 0.5, 14, 0] }],
+      ["#t-find summary", { desk: [0, 0.5, -18, 0], phone: [0.87, 0.5] }],
     ],
   },
   {

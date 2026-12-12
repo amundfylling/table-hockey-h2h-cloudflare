@@ -53,6 +53,15 @@ test("leaderboard ranks by rating among the players the filters keep", () => {
   assert.deepEqual(visiblePlayers(players, { ...defaults, query: "åsen" }).map((p) => p.id), [1]);
 });
 
+test("name searches preserve placement within the chosen rating group", () => {
+  for (const query of ["C", "Cy"]) {
+    const search = { ...defaults, query, sort: "change" };
+    assert.equal(visiblePlayers(players, search)[0].rank, 3);
+    assert.equal(visiblePlayers(players, { ...search, nation: "Norway" })[0].rank, 2);
+    assert.equal(visiblePlayers(players, { ...search, minGames: 600 })[0].rank, 1);
+  }
+});
+
 test("leaderboard sorts by a column with missing values last, keeping the rating rank", () => {
   const byChange = visiblePlayers(players, { ...defaults, sort: "change" });
   assert.deepEqual(byChange.map((p) => [p.id, p.rank]), [[3, 3], [1, 1], [2, 2]]);

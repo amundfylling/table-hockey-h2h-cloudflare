@@ -90,6 +90,7 @@ export function initFilters(updateView) {
       const advanced = elements.filterBarAdvanced;
       const isOpen = !advanced.hidden;
       advanced.hidden = isOpen;
+      if (isOpen) setPeriodOpen(false);
       elements.moreFiltersToggle.setAttribute("aria-expanded", isOpen ? "false" : "true");
     });
   }
@@ -374,7 +375,7 @@ export function renderActiveFilterChips() {
     chips.push({ label, clear: () => { state.filters.tightOnly = false; elements.tightToggle.checked = false; } });
   }
   if (state.stageTab === "playoff" && state.filters.bestOf.length) {
-    const labels = state.filters.bestOf.map((v) => v === "1" ? "Single" : `Bo${v}`).join(", ");
+    const labels = state.filters.bestOf.map((v) => v === "1" ? "Single game" : `Best of ${v}`).join(", ");
     chips.push({ label: labels, clear: () => {
       state.filters.bestOf = [];
       if (elements.bestOfOptions) {
@@ -402,11 +403,13 @@ export function renderActiveFilterChips() {
       state.page = 1;
       updatePeriodLabel();
       updateViewCallback();
+      elements.moreFiltersToggle.focus({ preventScroll: true });
     });
     el.appendChild(btn);
     container.appendChild(el);
   });
 
+  if (chips.length === 1) return;
   const clearAllBtn = document.createElement("button");
   clearAllBtn.type = "button";
   clearAllBtn.className = "clear-all-filters-btn";
@@ -415,6 +418,7 @@ export function renderActiveFilterChips() {
     resetFilters();
     state.page = 1;
     updateViewCallback();
+    elements.moreFiltersToggle.focus({ preventScroll: true });
   });
   container.appendChild(clearAllBtn);
 }

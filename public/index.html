@@ -21,7 +21,7 @@
   <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
-  <link rel="stylesheet" href="styles.css?v=20261112-seo" />
+  <link rel="stylesheet" href="styles.css?v=20261212-record" />
   <!-- Start the small data files every page reads while the scripts load. Player and matchup
        links also preload the player index and the player's file (functions/index.js). -->
   <link rel="preload" href="aliases.json" as="fetch" crossorigin />
@@ -208,6 +208,7 @@
           <p id="matchup-result-detail" class="matchup-result-detail"></p>
         </section>
 
+        <span id="search-feedback" class="sr-only" role="status"></span>
         <div class="finder-foot">
           <p id="finder-hint" class="finder-hint">Pick a player, then an opponent for the head-to-head.</p>
           <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -272,142 +273,144 @@
       <div class="wrap">
         <h1 id="headline" class="sr-only" tabindex="-1">Pick two players</h1>
         <p id="summary-scope" class="sr-only"></p>
-        <div id="summary-hero" class="summary-hero"></div>
-        <p id="subhead" class="sr-only">Matchup stats and filters appear once you compare.</p>
-        <div id="record" class="record" hidden></div>
-        <div class="form-strip">
-          <div class="form-head">
-            <div id="form-title" class="eyebrow">Last 10 games</div>
+        <div id="summary-intro"></div>
+        <div id="controls-bar" class="controls-bar" hidden>
+          <div class="controls-inner">
+            <section class="stage-card" hidden>
+              <div class="tabs seg" role="group" aria-label="Stage filter">
+                <button class="tab is-active" type="button" aria-pressed="true" data-stage="overall">All <span
+                    class="tab-count" data-stage-count="overall"></span></button>
+                <button class="tab" type="button" aria-pressed="false" data-stage="round-robin">Round-robin <span
+                    class="tab-count" data-stage-count="round-robin"></span></button>
+                <button class="tab" type="button" aria-pressed="false" data-stage="playoff">Playoff <span
+                    class="tab-count" data-stage-count="playoff"></span></button>
+              </div>
+              <div id="playoff-mode-toggle" class="mode-toggle seg" role="group" aria-label="Playoff view" hidden>
+                <button class="mode-btn is-active" type="button" data-mode="series" aria-pressed="true">Series <span
+                    class="tab-count" data-stage-count="series"></span></button>
+                <button class="mode-btn" type="button" data-mode="games" aria-pressed="false">Games</button>
+              </div>
+            </section>
+            <section id="filter-card" class="filter-card" hidden>
+              <div id="filter-bar" class="filter-bar">
+                <div class="filter-bar-primary">
+                  <button id="more-filters-toggle" class="btn more-filters-btn" type="button" aria-expanded="false"
+                    aria-controls="filter-bar-advanced period-toggle tournament-filter">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4 6h16"></path>
+                      <path d="M7 12h10"></path>
+                      <path d="M10 18h4"></path>
+                    </svg>
+                    <span>Filters</span>
+                    <span id="filter-count" class="filter-count" hidden></span>
+                  </button>
+                  <div class="filter-bar-period">
+                    <button id="period-toggle" class="period-toggle select-btn" type="button" aria-expanded="false"
+                      aria-controls="period-popover">
+                      <span class="sr-only">Year range: </span><span id="period-label">All years</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 9l6 6 6-6"></path>
+                      </svg>
+                    </button>
+                    <div id="period-popover" class="period-popover" role="group" aria-label="Year range" hidden>
+                      <div class="period-popover-row">
+                        <label for="year-from-filter">From</label>
+                        <select id="year-from-filter" aria-label="From year"></select>
+                      </div>
+                      <div class="period-popover-row">
+                        <label for="year-to-filter">To</label>
+                        <select id="year-to-filter" aria-label="To year"></select>
+                      </div>
+                    </div>
+                  </div>
+                  <select id="tournament-filter" class="filter-bar-tournament" aria-label="Tournament"></select>
+                </div>
+                <div class="controls-actions">
+                  <button id="copy-link-btn" class="btn copy-link-btn" type="button"
+                    aria-label="Copy link to this page" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path>
+                      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>
+                    </svg>
+                    <span>Copy link</span>
+                  </button>
+                  <button id="share-image-btn" class="btn share-image-btn" type="button"
+                    aria-label="Share image" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 3v12"></path>
+                      <path d="M7 8l5-5 5 5"></path>
+                      <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path>
+                    </svg>
+                    <span>Share image</span>
+                  </button>
+                </div>
+                <div id="filter-bar-advanced" class="filter-bar-advanced" hidden>
+                  <div class="filter-bar-advanced-inner">
+                    <div class="filter-bar-group filter-bar-group--search">
+                      <label for="search-filter">Search</label>
+                      <div class="filter-bar-search">
+                        <svg class="filter-bar-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <circle cx="11" cy="11" r="7"></circle>
+                          <path d="M20 20l-3.5-3.5"></path>
+                        </svg>
+                        <input id="search-filter" type="search" placeholder="Tournament, stage or opponent"
+                          aria-label="Search tournaments, stages, or opponents" />
+                      </div>
+                    </div>
+                    <div class="filter-bar-group">
+                      <label>Level</label>
+                      <div id="tournament-level-options" class="multi-checks" role="group" aria-label="Tournament level">
+                      </div>
+                    </div>
+                    <div class="filter-bar-group">
+                      <label for="stage-filter">Stage name</label>
+                      <select id="stage-filter"></select>
+                    </div>
+                    <div id="best-of-filter" class="filter-bar-group" hidden>
+                      <label>Best of</label>
+                      <div id="best-of-options" class="multi-checks" role="group" aria-label="Best-of format"></div>
+                    </div>
+                    <div class="filter-bar-group">
+                      <label>Options</label>
+                      <div class="filter-bar-toggles" role="group" aria-label="Match options">
+                        <label class="toggle">
+                          <input id="ot-toggle" type="checkbox" />
+                          <span id="ot-toggle-label">Only overtime</span>
+                        </label>
+                        <label class="toggle">
+                          <input id="tight-toggle" type="checkbox" />
+                          <span id="tight-toggle-label">One-goal games</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div id="active-filters" class="active-filters" hidden></div>
+              </div>
+            </section>
           </div>
-          <div id="form-chips" class="form-chips"></div>
-          <p id="form-detail" class="form-detail" aria-live="polite" hidden></p>
+        </div>
+        <div id="summary-results">
+          <div id="summary-hero" class="summary-hero"></div>
+          <p id="subhead" class="sr-only">Matchup stats and filters appear once you compare.</p>
+          <div id="record" class="record" hidden></div>
+          <div class="form-strip">
+            <div class="form-head">
+              <div id="form-title" class="eyebrow">Last 10 games</div>
+              <span class="form-order">Latest first</span>
+            </div>
+            <div id="form-chips" class="form-chips"></div>
+            <p id="form-detail" class="form-detail" aria-live="polite" hidden></p>
+          </div>
+          <div id="forecast-slot"></div>
         </div>
       </div>
     </section>
-
-    <div id="controls-bar" class="controls-bar" hidden>
-      <div class="wrap">
-      <div class="controls-inner">
-        <section class="stage-card" hidden>
-          <div class="tabs seg" role="group" aria-label="Stage filter">
-            <button class="tab is-active" type="button" aria-pressed="true" data-stage="overall">All <span
-                class="tab-count" data-stage-count="overall"></span></button>
-            <button class="tab" type="button" aria-pressed="false" data-stage="round-robin">Round-robin <span
-                class="tab-count" data-stage-count="round-robin"></span></button>
-            <button class="tab" type="button" aria-pressed="false" data-stage="playoff">Playoff <span
-                class="tab-count" data-stage-count="playoff"></span></button>
-          </div>
-          <div id="playoff-mode-toggle" class="mode-toggle seg" role="group" aria-label="Playoff view" hidden>
-            <button class="mode-btn is-active" type="button" data-mode="series" aria-pressed="true">Series <span
-                class="tab-count" data-stage-count="series"></span></button>
-            <button class="mode-btn" type="button" data-mode="games" aria-pressed="false">Games</button>
-          </div>
-        </section>
-        <section id="filter-card" class="filter-card" hidden>
-          <div id="filter-bar" class="filter-bar">
-            <div class="filter-bar-primary">
-              <div class="filter-bar-period">
-                <button id="period-toggle" class="period-toggle select-btn" type="button" aria-expanded="false"
-                  aria-controls="period-popover">
-                  <span class="sr-only">Year range: </span><span id="period-label">All years</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" aria-hidden="true">
-                    <path d="M6 9l6 6 6-6"></path>
-                  </svg>
-                </button>
-                <div id="period-popover" class="period-popover" role="group" aria-label="Year range" hidden>
-                  <div class="period-popover-row">
-                    <label for="year-from-filter">From</label>
-                    <select id="year-from-filter" aria-label="From year"></select>
-                  </div>
-                  <div class="period-popover-row">
-                    <label for="year-to-filter">To</label>
-                    <select id="year-to-filter" aria-label="To year"></select>
-                  </div>
-                </div>
-              </div>
-              <select id="tournament-filter" class="filter-bar-tournament" aria-label="Tournament"></select>
-              <button id="more-filters-toggle" class="btn more-filters-btn" type="button" aria-expanded="false"
-                aria-controls="filter-bar-advanced">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4 6h16"></path>
-                  <path d="M7 12h10"></path>
-                  <path d="M10 18h4"></path>
-                </svg>
-                <span>Filters</span>
-                <span id="filter-count" class="filter-count" hidden></span>
-              </button>
-            </div>
-            <div class="controls-actions">
-              <button id="copy-link-btn" class="btn copy-link-btn" type="button"
-                aria-label="Copy link to this page" disabled>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path>
-                  <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>
-                </svg>
-                <span>Copy link</span>
-              </button>
-              <button id="share-image-btn" class="btn share-image-btn" type="button"
-                aria-label="Share image" disabled>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3v12"></path>
-                  <path d="M7 8l5-5 5 5"></path>
-                  <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path>
-                </svg>
-                <span>Share image</span>
-              </button>
-            </div>
-            <div id="filter-bar-advanced" class="filter-bar-advanced" hidden>
-              <div class="filter-bar-advanced-inner">
-                <div class="filter-bar-group filter-bar-group--search">
-                  <label for="search-filter">Search</label>
-                  <div class="filter-bar-search">
-                    <svg class="filter-bar-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <circle cx="11" cy="11" r="7"></circle>
-                      <path d="M20 20l-3.5-3.5"></path>
-                    </svg>
-                    <input id="search-filter" type="search" placeholder="Tournament, stage or opponent"
-                      aria-label="Search tournaments, stages, or opponents" />
-                  </div>
-                </div>
-                <div class="filter-bar-group">
-                  <label>Level</label>
-                  <div id="tournament-level-options" class="multi-checks" role="group" aria-label="Tournament level">
-                  </div>
-                </div>
-                <div class="filter-bar-group">
-                  <label for="stage-filter">Stage name</label>
-                  <select id="stage-filter"></select>
-                </div>
-                <div id="best-of-filter" class="filter-bar-group" hidden>
-                  <label>Best of</label>
-                  <div id="best-of-options" class="multi-checks" role="group" aria-label="Best-of format"></div>
-                </div>
-                <div class="filter-bar-group">
-                  <label>Options</label>
-                  <div class="filter-bar-toggles" role="group" aria-label="Match options">
-                    <label class="toggle">
-                      <input id="ot-toggle" type="checkbox" />
-                      <span id="ot-toggle-label">Only overtime</span>
-                    </label>
-                    <label class="toggle">
-                      <input id="tight-toggle" type="checkbox" />
-                      <span id="tight-toggle-label">One-goal games</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div id="active-filters" class="active-filters" hidden></div>
-          </div>
-        </section>
-      </div>
-      </div>
-    </div>
 
     <section id="filter-empty-state" class="wrap empty-state" role="status" hidden>
       <h3 id="filter-empty-title">No results in this view</h3>
@@ -720,7 +723,7 @@
     </div>
   </footer>
 
-  <script type="module" src="js/main.js?v=20261112-seo"></script>
+  <script type="module" src="js/main.js?v=20261212-record"></script>
 </body>
 
 </html>

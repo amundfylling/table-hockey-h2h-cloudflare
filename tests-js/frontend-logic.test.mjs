@@ -21,7 +21,7 @@ const { getSeriesGroupKey } = await import("../public/js/series.js");
 const { sanitizeName } = await import("../public/js/share.js");
 const { decodeHtmlEntities, parseOvertime } = await import("../public/js/utils.js");
 const { fetchJson } = await import("../public/js/data.js");
-const { buildOpponentSuggestions } = await import("../public/js/typeahead.js");
+const { buildOpponentSuggestions, buildSuggestions, careerAlternatives } = await import("../public/js/typeahead.js");
 const {
   allowsGenerationalMotion,
   getCurrentWinStreak,
@@ -191,6 +191,29 @@ test("opponent suggestions search any player's opponents, most games first", () 
   assert.deepEqual(buildOpponentSuggestions("and", opponents).map((item) => item.id), [3, 1]);
   assert.deepEqual(buildOpponentSuggestions("", opponents, 1).map((item) => item.totalMatches), [12]);
   assert.deepEqual(buildOpponentSuggestions("", new Map()), []);
+  assert.equal(buildOpponentSuggestions("LI Björn", opponents)[0].id, 2);
+  state.playersById.set(4, { id: 4, name: "Other Spelling", search_key: "other spelling" });
+  state.aliasMap.set(2, [2, 4]);
+  state.aliasMap.set(4, [2, 4]);
+  assert.equal(buildOpponentSuggestions("spelling other", opponents)[0].id, 2);
+  state.aliasMap.clear();
+});
+
+test("the finder accepts surname first and offers careers without suggesting self", () => {
+  const saved = state.players;
+  state.players = [
+    { id: 42, name: "Rainers Kalniņš", search_key: "rainers kalnins" },
+    { id: 43, name: "Finn Fries", search_key: "finn fries" },
+  ];
+  try {
+    assert.equal(buildSuggestions("Kalnins  Rainers")[0].id, 42);
+    assert.deepEqual(careerAlternatives("kalnins", [42]), []);
+    assert.deepEqual(careerAlternatives("unknown", [42]), []);
+    assert.deepEqual(careerAlternatives("", [42]), []);
+    assert.equal(careerAlternatives("fries finn", [42])[0].careerOnly, true);
+  } finally {
+    state.players = saved;
+  }
 });
 
 test("a URL gives a complete view, so Back and Forward reset what it leaves out", async () => {

@@ -20,7 +20,7 @@
   <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
-  <link rel="stylesheet" href="styles.css?v=20261112-seo" />
+  <link rel="stylesheet" href="styles.css?v=20261212-record" />
   <!-- Every module the page script imports, so the browser fetches them at once instead of
        one import level at a time. tests-js/routes.test.mjs checks this list. -->
   <link rel="modulepreload" href="js/chrome.js" />
@@ -153,7 +153,7 @@
         <figcaption class="sr-only">The home page, with the player search, the opponent search and the most-played rivalry.</figcaption>
       </figure>
       <ol class="g-notes">
-        <li data-pin="1"><b>Search for a player</b> Type a few letters of a name and pick from the list. Players
+        <li data-pin="1"><b>Search for a player</b> Type a name in either order and pick from the list. Players
           who share a name show a city or birth year so you can tell them apart.</li>
         <li data-pin="2"><b>Add an opponent</b> The list suggests the people your first player has actually
           played. Pick one and the head-to-head opens. Want just one player? Press <em>View player</em> instead.</li>
@@ -178,21 +178,21 @@
           <div class="g-canvas">
         <!--figure:matchup-->
         <picture class="g-shot g-shot-light">
-          <source media="(max-width: 600px)" srcset="guide/matchup-light-phone.webp" width="780" height="1808" />
-          <img src="guide/matchup-light-desk.webp" width="1280" height="665" alt="" loading="lazy" decoding="async" />
+          <source media="(max-width: 600px)" srcset="guide/matchup-light-phone.webp" width="780" height="1630" />
+          <img src="guide/matchup-light-desk.webp" width="1280" height="668" alt="" loading="lazy" decoding="async" />
         </picture>
         <picture class="g-shot g-shot-dark">
-          <source media="(max-width: 600px)" srcset="guide/matchup-dark-phone.webp" width="780" height="1808" />
-          <img src="guide/matchup-dark-desk.webp" width="1280" height="665" alt="" loading="lazy" decoding="async" />
+          <source media="(max-width: 600px)" srcset="guide/matchup-dark-phone.webp" width="780" height="1630" />
+          <img src="guide/matchup-dark-desk.webp" width="1280" height="668" alt="" loading="lazy" decoding="async" />
         </picture>
-        <span class="g-pin" data-pin="1" style="--x:50.0%;--y:13.5%;--px:50.0%;--py:17.3%" aria-hidden="true">1</span>
-        <span class="g-pin" data-pin="2" style="--x:24.5%;--y:27.4%;--px:4.1%;--py:6.4%" aria-hidden="true">2</span>
-        <span class="g-pin" data-pin="3" style="--x:28.3%;--y:43.0%;--px:6.7%;--py:32.5%" aria-hidden="true">3</span>
-        <span class="g-pin" data-pin="4" style="--x:1.7%;--y:55.6%;--px:5.9%;--py:45.2%" aria-hidden="true">4</span>
-        <span class="g-pin" data-pin="5" style="--x:1.7%;--y:75.3%;--px:4.1%;--py:70.0%" aria-hidden="true">5</span>
-        <span class="g-pin" data-pin="6" style="--x:1.7%;--y:88.4%;--px:4.1%;--py:83.5%" aria-hidden="true">6</span>
-        <span class="g-pin" data-pin="7" style="--x:67.4%;--y:85.4%;--px:28.4%;--py:92.4%" aria-hidden="true">7</span>
-        <span class="g-pin" data-pin="8" style="--x:96.9%;--y:85.7%;--px:95.9%;--py:92.6%" aria-hidden="true">8</span>
+        <span class="g-pin" data-pin="1" style="--x:50.0%;--y:31.8%;--px:50.0%;--py:37.8%" aria-hidden="true">1</span>
+        <span class="g-pin" data-pin="2" style="--x:24.5%;--y:40.1%;--px:4.1%;--py:10.2%" aria-hidden="true">2</span>
+        <span class="g-pin" data-pin="3" style="--x:1.7%;--y:90.6%;--px:91.3%;--py:95.7%" aria-hidden="true">3</span>
+        <span class="g-pin" data-pin="4" style="--x:1.7%;--y:60.6%;--px:5.9%;--py:57.9%" aria-hidden="true">4</span>
+        <span class="g-pin" data-pin="5" style="--x:1.7%;--y:80.2%;--px:4.1%;--py:83.7%" aria-hidden="true">5</span>
+        <span class="g-pin" data-pin="6" style="--x:1.7%;--y:21.9%;--px:4.1%;--py:24.5%" aria-hidden="true">6</span>
+        <span class="g-pin" data-pin="7" style="--x:35.3%;--y:18.9%;--px:28.4%;--py:28.3%" aria-hidden="true">7</span>
+        <span class="g-pin" data-pin="8" style="--x:96.9%;--y:19.2%;--px:95.9%;--py:28.6%" aria-hidden="true">8</span>
         <!--/figure-->
           </div>
         </div>
@@ -200,13 +200,13 @@
       </figure>
       <ol class="g-notes">
         <li data-pin="1"><b>The record</b> Wins for each player, with the number of games, years and tournaments
-          underneath. The first player is always <span class="sw sw-a">teal</span>, the second
+          underneath. Tap the game or tournament count to jump to the list. The first player is always <span class="sw sw-a">teal</span>, the second
           <span class="sw sw-b">orange</span>, everywhere on the page.</li>
         <li data-pin="2"><b>Swap a player</b> Tap a name to switch to another opponent without starting over, or to
           open that player's career.</li>
-        <li data-pin="3"><b>If they met today</b> The chance of a win, a draw or a loss in one game played now,
-          from both players' ratings. The <span class="kbd-icon">i</span> button explains it.</li>
-        <li data-pin="4"><b>Record so far</b> The share of all their games each player has won, and the draws in
+        <li data-pin="3"><b>If they met today</b> Expand the forecast below recent form. For a playoff series,
+          pick a format under Filters to see the chances for that length.</li>
+        <li data-pin="4"><b>The split</b> The share of the selected games each player has won, and the draws in
           between. Under it, one sentence sums up the rivalry.</li>
         <li data-pin="5"><b>Last 10 games</b> Newest on the left. Tap a chip to see when and where it was played.</li>
         <li data-pin="6"><b>All, round-robin or playoff</b> Look at group games and knockout games on their own.
@@ -351,18 +351,18 @@
           <div class="g-canvas">
         <!--figure:player-->
         <picture class="g-shot g-shot-light">
-          <source media="(max-width: 600px)" srcset="guide/player-light-phone.webp" width="780" height="1916" />
-          <img src="guide/player-light-desk.webp" width="1280" height="530" alt="" loading="lazy" decoding="async" />
+          <source media="(max-width: 600px)" srcset="guide/player-light-phone.webp" width="780" height="1834" />
+          <img src="guide/player-light-desk.webp" width="1280" height="575" alt="" loading="lazy" decoding="async" />
         </picture>
         <picture class="g-shot g-shot-dark">
-          <source media="(max-width: 600px)" srcset="guide/player-dark-phone.webp" width="780" height="1916" />
-          <img src="guide/player-dark-desk.webp" width="1280" height="530" alt="" loading="lazy" decoding="async" />
+          <source media="(max-width: 600px)" srcset="guide/player-dark-phone.webp" width="780" height="1834" />
+          <img src="guide/player-dark-desk.webp" width="1280" height="575" alt="" loading="lazy" decoding="async" />
         </picture>
-        <span class="g-pin" data-pin="1" style="--x:1.6%;--y:18.3%;--px:92.3%;--py:6.6%" aria-hidden="true">1</span>
-        <span class="g-pin" data-pin="2" style="--x:84.7%;--y:20.8%;--px:4.1%;--py:15.2%" aria-hidden="true">2</span>
-        <span class="g-pin" data-pin="3" style="--x:3.1%;--y:33.6%;--px:4.1%;--py:21.5%" aria-hidden="true">3</span>
-        <span class="g-pin" data-pin="4" style="--x:1.7%;--y:69.1%;--px:4.1%;--py:71.7%" aria-hidden="true">4</span>
-        <span class="g-pin" data-pin="5" style="--x:1.7%;--y:85.5%;--px:4.1%;--py:87.4%" aria-hidden="true">5</span>
+        <span class="g-pin" data-pin="1" style="--x:1.6%;--y:24.0%;--px:92.3%;--py:11.3%" aria-hidden="true">1</span>
+        <span class="g-pin" data-pin="2" style="--x:84.7%;--y:26.3%;--px:4.1%;--py:20.4%" aria-hidden="true">2</span>
+        <span class="g-pin" data-pin="3" style="--x:3.1%;--y:55.1%;--px:4.1%;--py:40.3%" aria-hidden="true">3</span>
+        <span class="g-pin" data-pin="4" style="--x:1.7%;--y:88.5%;--px:4.1%;--py:92.7%" aria-hidden="true">4</span>
+        <span class="g-pin" data-pin="5" style="--x:1.7%;--y:43.8%;--px:4.1%;--py:32.0%" aria-hidden="true">5</span>
         <!--/figure-->
           </div>
         </div>
@@ -371,7 +371,7 @@
       <ol class="g-notes">
         <li data-pin="1"><b>Who they are</b> Club and country, world ranking, birth year and when they started playing.</li>
         <li data-pin="2"><b>Compare with…</b> Pick an opponent to open the head-to-head.</li>
-        <li data-pin="3"><b>The career in five numbers</b> Games, record, win rate, goals and opponents.</li>
+        <li data-pin="3"><b>The career in five numbers</b> Games, record, win rate, goals and opponents. Tap the game or opponent count to jump to the list.</li>
         <li data-pin="4"><b>Recent form</b> Their last 10 games against anyone.</li>
         <li data-pin="5"><b>Same filters</b> Round-robin or playoff, years and tournaments work just like on a
           matchup, and the whole page follows them.</li>
@@ -427,7 +427,7 @@
           <img src="guide/opponents-dark-desk.webp" width="1280" height="470" alt="" loading="lazy" decoding="async" />
         </picture>
         <span class="g-pin" data-pin="1" style="--x:87.3%;--y:13.6%;--px:49.2%;--py:14.8%" aria-hidden="true">1</span>
-        <span class="g-pin" data-pin="2" style="--x:22.8%;--y:27.1%;--px:38.2%;--py:25.0%" aria-hidden="true">2</span>
+        <span class="g-pin" data-pin="2" style="--x:26.6%;--y:27.1%;--px:46.3%;--py:25.0%" aria-hidden="true">2</span>
         <span class="g-pin" data-pin="3" style="--x:94.9%;--y:37.4%;--px:93.8%;--py:32.9%" aria-hidden="true">3</span>
         <!--/figure-->
               </div>
@@ -483,8 +483,8 @@
         <figcaption class="sr-only">The ratings leaderboard with its filters.</figcaption>
       </figure>
       <ol class="g-notes">
-        <li data-pin="1"><b>Find someone</b> Search by name to see where a player stands.</li>
-        <li data-pin="2"><b>One nation</b> Show only players from one country.</li>
+        <li data-pin="1"><b>Find someone</b> Search by name in either order. Players keep their rank as you type.</li>
+        <li data-pin="2"><b>One nation</b> Rank the players within a country.</li>
         <li data-pin="3"><b>Active or all time</b> <em>Active</em> shows people who still play. <em>All time</em>
           adds the legends.</li>
         <li data-pin="4"><b>Minimum games</b> Hide players with only a handful of games.</li>
@@ -538,16 +538,17 @@
               <div class="g-canvas">
             <!--figure:tournament-->
         <picture class="g-shot g-shot-light">
-          <source media="(max-width: 600px)" srcset="guide/tournament-light-phone.webp" width="780" height="2038" />
+          <source media="(max-width: 600px)" srcset="guide/tournament-light-phone.webp" width="780" height="2400" />
           <img src="guide/tournament-light-desk.webp" width="1280" height="820" alt="" loading="lazy" decoding="async" />
         </picture>
         <picture class="g-shot g-shot-dark">
-          <source media="(max-width: 600px)" srcset="guide/tournament-dark-phone.webp" width="780" height="2038" />
+          <source media="(max-width: 600px)" srcset="guide/tournament-dark-phone.webp" width="780" height="2400" />
           <img src="guide/tournament-dark-desk.webp" width="1280" height="820" alt="" loading="lazy" decoding="async" />
         </picture>
-        <span class="g-pin" data-pin="1" style="--x:1.7%;--y:24.3%;--px:95.9%;--py:18.5%" aria-hidden="true">1</span>
-        <span class="g-pin" data-pin="2" style="--x:1.7%;--y:38.8%;--px:95.9%;--py:28.4%" aria-hidden="true">2</span>
-        <span class="g-pin" data-pin="3" style="--x:1.7%;--y:50.4%;--px:43.6%;--py:55.6%" aria-hidden="true">3</span>
+        <span class="g-pin" data-pin="1" style="--x:1.7%;--y:24.3%;--px:95.9%;--py:12.9%" aria-hidden="true">1</span>
+        <span class="g-pin" data-pin="2" style="--x:1.7%;--y:51.5%;--px:95.9%;--py:28.2%" aria-hidden="true">2</span>
+        <span class="g-pin" data-pin="3" style="--x:1.7%;--y:63.0%;--px:43.6%;--py:51.4%" aria-hidden="true">3</span>
+        <span class="g-pin" data-pin="4" style="--x:1.7%;--y:38.9%;--px:84.0%;--py:23.8%" aria-hidden="true">4</span>
         <!--/figure-->
               </div>
             </div>
@@ -556,7 +557,9 @@
           <ol class="g-notes">
             <li data-pin="1"><b>When and where</b> Dates, place, players and games, with a link to the original results.</li>
             <li data-pin="2"><b>The podium</b> Who won, and how they got there.</li>
-            <li data-pin="3"><b>Biggest upsets</b> Wins by the lower-rated player, measured by their ratings before the game.</li>
+            <li data-pin="3"><b>Biggest upsets</b> Wins by the lower-rated player. Tap Head-to-head to see their rivalry.</li>
+            <li data-pin="4"><b>Find a result</b> Jump to the final, bracket or standings.
+              Search a name to open the right group or round.</li>
           </ol>
         </div>
       </div>

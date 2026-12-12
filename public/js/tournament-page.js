@@ -1,5 +1,6 @@
 // Tournament page (tournament.html?id=…): champion, upsets, playoff brackets and
 // round-robin standings from the build's data/t/ files (see tournamentDataPath).
+import { matchesQuery } from "./browse.js";
 import { el } from "./dom.js";
 import { initChrome } from "./chrome.js";
 import { pageTitle } from "./page-title.js";
@@ -15,14 +16,24 @@ function ithfTournamentUrl(ithf) {
   return ID_RE.test(id) ? ITHF_TOURNAMENT_URL + id : "";
 }
 
-function makePlayerLink(data) {
+function tournamentLinks(data) {
   const linked = new Set((data.linked || []).map(Number));
-  return (id, className = "t-player") => {
-    const name = decodeHtmlEntities(data.players?.[String(id)] || `Player ${id}`);
+  const nameOf = (id) => decodeHtmlEntities(data.players?.[String(id)] || `Player ${id}`);
+  const player = (id, className = "t-player") => {
+    const name = nameOf(id);
     return linked.has(Number(id))
       ? el("a", { class: className, href: `./?p1=${id}` }, name)
       : el("span", { class: className }, name);
   };
+  const matchup = (a, b) => {
+    if (!linked.has(Number(a)) || !linked.has(Number(b))) return null;
+    return el("a", {
+      class: "t-matchup",
+      href: `./?p1=${a}&p2=${b}`,
+      "aria-label": `Head-to-head · ${nameOf(a)} vs ${nameOf(b)}`,
+    }, "Head-to-head");
+  };
+  return { player, matchup };
 }
 
 function scoreText(a, b, ot) {
@@ -36,7 +47,7 @@ function renderHeader(data) {
     [data.city, data.country].filter(Boolean).join(", "),
     data.level ? `Level ${data.level}` : "",
     `${formatNumber(Object.keys(data.players || {}).length)} players`,
-    `${formatNumber(data.games)} games`,
+    `${formatNumber(data.games)} ${data.games === 1 ? "game" : "games"}`,
   ].filter(Boolean);
   document.getElementById("t-meta").textContent = bits.join(" · ");
   const links = [];
@@ -108,7 +119,7 @@ function renderPodium(data, player) {
   }
 }
 
-function renderUpsets(data, player) {
+function renderUpsets(data, { player, matchup }) {
   const upsets = data.upsets || [];
   if (!upsets.length) return;
   const list = document.getElementById("t-upsets");
@@ -118,11 +129,12 @@ function renderUpsets(data, player) {
       el("span", { class: "t-score" }, scoreText(u.score[0], u.score[1], u.ot))),
     el("span", { class: "t-upset-meta" },
       [u.stage, `rated ${formatNumber(u.gap)} lower (${formatNumber(u.winner_rating)} vs ${formatNumber(u.loser_rating)})`]
-        .filter(Boolean).join(" · ")))));
+        .filter(Boolean).join(" · ")),
+      matchup(u.winner, u.loser))));
   document.getElementById("t-upsets-section").hidden = false;
 }
 
-function seriesCard(series, player) {
+function seriesCard(series, { player, matchup }) {
   const [a, b, winsA, winsB, games] = series;
   const single = games.length === 1;
   const side = (id, wins, won) => el("div", { class: `t-series-side${won ? " is-winner" : ""}` },
@@ -134,19 +146,24 @@ function seriesCard(series, player) {
     single
       ? (games[0][2] ? el("p", { class: "t-series-games" }, "Overtime") : null)
       : el("p", { class: "t-series-games" },
-        games.map(([ga, gb, ot]) => scoreText(ga, gb, ot)).join(" · ")));
+        games.map(([ga, gb, ot]) => scoreText(ga, gb, ot)).join(" · ")),
+    matchup(a, b));
 }
 
-function renderPlayoffs(data, player) {
+function renderPlayoffs(data, links) {
+  const { player } = links;
   const host = document.getElementById("t-playoffs");
-  const sections = (data.brackets || []).map((bracket) => {
-    const columns = bracket.rounds.map((round) => el("section", { class: "t-round" },
+  const sections = (data.brackets || []).map((bracket, index) => {
+    const columns = bracket.rounds.map((round) => el("section", {
+      class: "t-round",
+      id: index === 0 && round.name === "Final" ? "t-final" : null,
+    },
       el("h3", { class: "t-round-title" }, round.name),
-      el("ol", { class: "t-series-list" }, round.series.map((s) => seriesCard(s, player)))));
+      el("ol", { class: "t-series-list" }, round.series.map((s) => seriesCard(s, links)))));
     if (bracket.other.length) {
       columns.push(el("section", { class: "t-round" },
         el("h3", { class: "t-round-title" }, "Placement"),
-        el("ol", { class: "t-series-list" }, bracket.other.map((s) => seriesCard(s, player)))));
+        el("ol", { class: "t-series-list" }, bracket.other.map((s) => seriesCard(s, links)))));
     }
     const sub = bracket.champion
       ? el("span", { class: "sec-sub" }, "Won by ", player(bracket.champion))
@@ -214,6 +231,54 @@ function renderRoundRobin(data, player) {
     el("div", { class: "t-stages" }, items))] : []));
 }
 
+// Index the rendered rows, including players without a career link. A player can
+// appear in several groups and playoff rounds, so each hit names its destination.
+function initTournamentNavigation() {
+  const nav = document.getElementById("t-jumps");
+  for (const [id, text] of [
+    ["t-final", "Final"], ["t-playoffs", "Bracket"], ["t-round-robin", "Standings"],
+  ]) {
+    const target = document.getElementById(id);
+    if (!target?.childElementCount) continue;
+    target.tabIndex = -1;
+    nav.append(el("a", { href: `#${id}` }, text));
+    nav.hidden = false;
+  }
+
+  const rows = Array.from(document.querySelectorAll(".t-table tbody tr, .t-series"), (row) => {
+    const group = row.closest(".t-stage");
+    const location = group
+      ? [group.querySelector(".t-stage-name"), row.closest(".t-group").querySelector("h3")]
+      : [row.closest(".section").querySelector("h2"), row.closest(".t-round").querySelector("h3")];
+    const label = location.filter(Boolean).map((heading) => heading.textContent).join(" · ");
+    const names = Array.from(row.querySelectorAll(".t-player"), (node) => node.textContent);
+    return { row, group, label, names };
+  });
+  if (!rows.length) return;
+  const finder = document.getElementById("t-find");
+  const input = document.getElementById("t-query");
+  const output = document.getElementById("t-hits");
+  const count = document.getElementById("t-count");
+  finder.hidden = false;
+  input.addEventListener("input", () => {
+    const query = input.value.trim();
+    const hits = query ? rows.filter(({ names }) => names.some((n) => matchesQuery(n, query))) : [];
+    count.textContent = !query ? "" : hits.length
+      ? `${hits.length} ${hits.length === 1 ? "result" : "results"}`
+      : "No player found. Try part of a surname.";
+    output.replaceChildren(...hits.map(({ row, group, label, names }) =>
+      el("button", {
+        type: "button",
+        onclick: () => {
+          if (group) group.open = true;
+          row.tabIndex = -1;
+          row.focus({ preventScroll: true });
+          row.scrollIntoView({ block: "center", inline: "nearest" });
+        },
+      }, el("strong", {}, names.join(" vs ")), el("span", {}, label))));
+  });
+}
+
 // Keeps a page that names no known tournament out of search results. Not used for load errors,
 // which can be passing.
 function markNotFound() {
@@ -255,13 +320,17 @@ async function init() {
       return;
     }
     data.name = decodeHtmlEntities(data.name);
-    const player = makePlayerLink(data);
+    const links = tournamentLinks(data);
+    const { player } = links;
     renderHeader(data);
     renderPodium(data, player);
-    renderUpsets(data, player);
-    renderPlayoffs(data, player);
+    renderUpsets(data, links);
+    renderPlayoffs(data, links);
     renderRoundRobin(data, player);
     document.getElementById("t-content").hidden = false;
+    initTournamentNavigation();
+    // The target of a shared fragment only exists after the tournament loads.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch (error) {
     console.error(error);
     showError("The tournament could not be loaded. Please refresh to try again.");

@@ -9,9 +9,10 @@ const playedRunKeys = new Set();
 let presentationGeneration = 0;
 let activeRunCleanup = null;
 
-export function updateFormTitle() {
+export function updateFormTitle(total) {
   if (!elements.formTitle) return;
-  elements.formTitle.textContent = isSeriesMode() ? "Last 10 series" : "Last 10 games";
+  const unit = isSeriesMode() ? "series" : total === 1 ? "game" : "games";
+  elements.formTitle.textContent = `Last ${Math.min(10, total)} ${unit}`;
 }
 
 function shortName(name) {

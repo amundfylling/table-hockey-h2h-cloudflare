@@ -94,23 +94,32 @@ function make(tag, className, text) {
   return node;
 }
 
-function scrollToEntry(index) {
-  const entry = entries[index];
-  if (!entry) return;
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  entry.el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+function jumpTo(target) {
+  if (!isShown(target)) return;
   setBarOpen(false);
+  const focus = target.querySelector("h1, h2, button[aria-pressed=true]") || target;
+  if (!focus.matches("button")) focus.tabIndex = -1;
+  focus.focus({ preventScroll: true });
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+}
+
+function filterShortcut() {
+  const button = make("button", "story-filters", "Filters");
+  button.type = "button";
+  button.addEventListener("click", () => jumpTo(document.getElementById("controls-bar")));
+  return button;
 }
 
 function buildList(className) {
   const list = make("ol", className);
-  entries.forEach((entry, index) => {
+  entries.forEach((entry) => {
     const item = make("li", "story-item");
     const button = make("button", "story-link");
     button.type = "button";
     button.append(make("span", "story-name", entry.label));
     if (entry.text) button.append(make("span", "story-text", entry.text));
-    button.addEventListener("click", () => scrollToEntry(index));
+    button.addEventListener("click", () => jumpTo(entry.el));
     item.append(button);
     list.append(item);
   });
@@ -127,7 +136,14 @@ function ensureElements() {
   }
   if (!bar) {
     bar = make("div", "story-bar");
-    document.body.append(bar);
+    main.prepend(bar);
+    main.addEventListener("click", (event) => {
+      const jump = event.target.closest("[data-jump]");
+      if (jump) jumpTo(entries.find((entry) => entry.key === jump.dataset.jump)?.el);
+    });
+    bar.addEventListener("focusout", (event) => {
+      if (!bar.contains(event.relatedTarget)) setBarOpen(false);
+    });
     document.addEventListener("click", (event) => {
       if (bar.classList.contains("is-open") && !bar.contains(event.target)) setBarOpen(false);
     });
@@ -162,6 +178,7 @@ export function clearStory() {
   active = -1;
   document.body.classList.remove("has-story");
   rail?.replaceChildren();
+  setBarOpen(false);
   bar?.replaceChildren();
 }
 
@@ -175,9 +192,10 @@ export function renderStory(items) {
   const config = SECTIONS[isSinglePlayerMode() ? "player" : "matchup"];
   entries = config
     .map(([key, finding, label]) => ({
+      key,
       el: document.querySelector(`[data-story="${key}"]`),
       text: story[finding] || "",
-      label,
+      label: key === "games" && isSeriesMode() ? "Every series" : label,
     }))
     .filter((entry) => isShown(entry.el));
   if (entries.length < 3) {
@@ -188,7 +206,7 @@ export function renderStory(items) {
   const head = make("p", "story-head", title());
   const track = make("div", "story-track");
   track.append(make("span", "story-fill"), buildList("story-list"));
-  rail.replaceChildren(head, track);
+  rail.replaceChildren(head, track, filterShortcut());
 
   const toggle = make("button", "story-bar-toggle");
   toggle.type = "button";
@@ -196,7 +214,8 @@ export function renderStory(items) {
   toggle.setAttribute("aria-controls", "story-bar-panel");
   const panel = buildList("story-list story-bar-panel");
   panel.id = "story-bar-panel";
-  bar.replaceChildren(toggle, panel);
+  setBarOpen(false);
+  bar.replaceChildren(toggle, panel, filterShortcut());
   toggle.addEventListener("click", () => setBarOpen(!bar.classList.contains("is-open")));
 
   document.body.classList.add("has-story");
@@ -236,7 +255,7 @@ function update() {
     const top = make("span", "story-bar-top");
     top.append(
       make("span", "story-bar-where", `${title()} · ${entry.label}`),
-      make("span", "story-bar-count", `${index + 1} / ${entries.length}`)
+      make("span", "story-bar-count", index === 0 ? "Sections" : `${index + 1} / ${entries.length}`)
     );
     const steps = make("span", "story-bar-steps");
     steps.setAttribute("aria-hidden", "true");

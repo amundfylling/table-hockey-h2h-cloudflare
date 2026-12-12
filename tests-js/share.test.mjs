@@ -15,6 +15,8 @@ const { shareScope, pickFindings, shortNames } = await import("../public/js/shar
 const { wrapRuns } = await import("../public/js/share-card.js");
 
 test("share scope names the view and its filters", () => {
+  assert.equal(shareScope({ series: true, stageTab: "playoff", bestOf: ["5"] }),
+    "Playoff series · Best of 5");
   assert.equal(shareScope({}), "Head-to-head · All games");
   assert.equal(shareScope({ single: true, stageTab: "playoff", series: true }), "Career · Playoff series");
   assert.equal(

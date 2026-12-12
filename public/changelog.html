@@ -20,7 +20,7 @@
   <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
-  <link rel="stylesheet" href="styles.css?v=20261112-seo" />
+  <link rel="stylesheet" href="styles.css?v=20261212-record" />
   <!-- Every module the page script imports, so the browser fetches them at once instead of
        one import level at a time. tests-js/routes.test.mjs checks this list. -->
   <link rel="modulepreload" href="js/chrome.js" />
@@ -117,6 +117,36 @@
       <p id="change-filter-status" class="sr-only" aria-live="polite"></p>
 
       <ol class="releases">
+        <li class="release release-major" id="v5.0">
+          <div class="release-tag">
+            <span class="release-version">5.0</span>
+            <time class="release-date" datetime="2026-12-12">12 Dec 2026</time>
+          </div>
+          <div class="release-body">
+            <h2>From the score to the games</h2>
+            <ul class="changes">
+              <li class="change" data-type="new"><span class="change-type">New</span>
+                <span class="change-text">Tap a game, tournament or opponent count to open its list.
+                  The section menu is available from the start, with a shortcut back to filters.</span></li>
+              <li class="change" data-type="new"><span class="change-type">New</span>
+                <span class="change-text">On a tournament page, jump to the final, bracket or standings.
+                  Find a player in any round or group and open a head-to-head from a series or upset.</span></li>
+              <li class="change" data-type="improved"><span class="change-type">Improved</span>
+                <span class="change-text">See the stage and filters above the score. Open the forecast
+                  below recent form and pick a series length to see the chances for that format.</span></li>
+              <li class="change" data-type="improved"><span class="change-type">Improved</span>
+                <span class="change-text">Search names in either order. If two players have no recorded
+                  meetings, you can still open the other player's career.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">Shared playoff images show the same chances as the page.
+                  Searching by name keeps the player's place on the leaderboard.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">Long names wrap on phones and large goal totals stay
+                  separate from the opponent count.</span></li>
+            </ul>
+          </div>
+        </li>
+
         <li class="release" id="v4.7">
           <div class="release-tag">
             <span class="release-version">4.7</span>
