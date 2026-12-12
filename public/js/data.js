@@ -403,6 +403,9 @@ export function getOpponentBoxStatus() {
 export function setOpponentBox(status, opponents = null) {
   const config = OPPONENT_BOX[status];
   opponentBoxStatus = status;
+  const feedback = document.getElementById("search-feedback");
+  if (feedback) feedback.textContent = status === "failed" || status === "loading"
+    ? config.placeholder : "";
   state.opponentsLoading = status === "loading";
   if (status === "ready") state.opponentsOfA = opponents || state.opponentsOfA;
   else if (status !== "loading") state.opponentsOfA = new Map();

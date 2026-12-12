@@ -19,3 +19,17 @@ export function seriesWinChance(p, winsNeeded = 4) {
   }
   return total;
 }
+
+// Both the page and share image describe the same event. In a mixed series view
+// use a named best-of-seven example. A playoff game always goes to a decision.
+export function viewForecast(forecast, { playoff, series, bestOf = [] }) {
+  if (!forecast) return null;
+  if (!playoff) {
+    const [win, draw, loss] = forecast;
+    return { label: "If they met today · One game", win, draw, loss };
+  }
+  const length = series ? (bestOf.length === 1 ? Number(bestOf[0]) : 7) : 1;
+  const win = seriesWinChance(playoffGameChance(forecast), (length + 1) / 2);
+  const format = length === 1 ? "One playoff game" : `Best of ${length}`;
+  return { label: `If they met today · ${format}`, win, draw: null, loss: 1 - win };
+}

@@ -3,7 +3,7 @@
 // before any of those buttons can be pressed, so the share sheet always opens from a
 // fresh tap (iOS refuses navigator.share() once a tap is a few seconds old).
 import { state, elements, isSeriesMode, isSinglePlayerMode } from "./state.js";
-import { computeSummary, forecastFor } from "./summary.js";
+import { computeSummary, currentForecast } from "./summary.js";
 import { computeSeriesSummary, formatSeriesScore } from "./series.js";
 import { enrichPlayerRecord, getAliasGroup, getWorldRank, updateSelectionControls } from "./players.js";
 import { getActiveFilterCount } from "./filters.js";
@@ -40,11 +40,19 @@ const pct1 = (value) => `${value.toFixed(1)}%`;
 const pct0 = (value) => `${Math.round(value * 100)}%`;
 
 // The small label in the card's top-right corner, e.g. "Head-to-head · Playoffs · 2020–2026".
-export function shareScope({ single = false, series = false, stageTab = "overall", yearFrom = "all", yearTo = "all", tournament = "", otherFilters = 0 }) {
+export function shareScope({
+  single = false, series = false, stageTab = "overall", yearFrom = "all",
+  yearTo = "all", tournament = "", otherFilters = 0, bestOf = [],
+}) {
   const parts = [single ? "Career" : "Head-to-head"];
   if (stageTab === "playoff") parts.push(series ? "Playoff series" : "Playoffs");
   else if (stageTab === "round-robin") parts.push("Round-robin");
   else parts.push("All games");
+  if (stageTab === "playoff" && bestOf.length) {
+    // Keep the selected format in the available header space.
+    if (!single) parts.shift();
+    parts.push(bestOf.map((n) => n === "1" ? "Single game" : `Best of ${n}`).join(", "));
+  }
   if (yearFrom !== "all" || yearTo !== "all") {
     if (yearFrom === yearTo) parts.push(String(yearFrom));
     else parts.push(`${yearFrom === "all" ? "Up" : yearFrom}–${yearTo === "all" ? "now" : yearTo}`.replace("Up–", "To "));
@@ -92,11 +100,13 @@ function scopeFromState(single, series) {
     tournament = option?.textContent || "";
   }
   const years = filters.yearFrom !== "all" || filters.yearTo !== "all" ? 1 : 0;
-  const other = getActiveFilterCount() - years - (tournament ? 1 : 0);
+  const bestOf = state.stageTab === "playoff" ? filters.bestOf : [];
+  const other = getActiveFilterCount() - years - Number(Boolean(tournament)) - Number(bestOf.length > 0);
   return shareScope({
     single,
     series,
     stageTab: state.stageTab,
+    bestOf,
     yearFrom: filters.yearFrom,
     yearTo: filters.yearTo,
     tournament,
@@ -219,7 +229,7 @@ export function collectShareData(updated = "") {
     tournaments: series ? [] : groupTournaments(items),
   });
   const headlineText = headline.map((part) => part.text).join("");
-  const forecast = forecastFor(state.playerA, state.playerB);
+  const forecast = currentForecast();
   return {
     ...base,
     a: { name: nameA, meta: playerMeta(state.playerA), rating: ratingA ? fmt(Math.round(ratingA.rating)) : "" },
@@ -242,14 +252,14 @@ export function collectShareData(updated = "") {
     },
     forecastBar: forecast
       ? {
-        label: "If they met today",
-        a: forecast[0],
-        d: forecast[1],
-        b: forecast[2],
+        label: forecast.label,
+        a: forecast.win,
+        d: forecast.draw ?? 0,
+        b: forecast.loss,
         labels: [
-          [{ text: pct0(forecast[0]), strong: true }, { text: ` ${shortA}` }],
-          [{ text: `Draw ${pct0(forecast[1])}` }],
-          [{ text: `${shortB} ` }, { text: pct0(forecast[2]), strong: true }],
+          [{ text: pct0(forecast.win), strong: true }, { text: ` ${shortA}` }],
+          forecast.draw == null ? [] : [{ text: `Draw ${pct0(forecast.draw)}` }],
+          [{ text: `${shortB} ` }, { text: pct0(forecast.loss), strong: true }],
         ],
       }
       : null,

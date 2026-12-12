@@ -360,9 +360,8 @@ button:disabled {
 
 .typeahead-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .typeahead-player--group .typeahead-name {
@@ -1050,6 +1049,8 @@ button.streak-chip:focus-visible {
 }
 
 .active-filter-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1061,7 +1062,6 @@ button.streak-chip:focus-visible {
   font-size: var(--fs-xs);
   font-weight: 600;
   border: 1px solid color-mix(in srgb, var(--ui) 30%, transparent);
-  white-space: nowrap;
   transition: background 0.16s ease;
 }
 
@@ -2937,10 +2937,8 @@ body[data-theme="light"] .chart-placeholder {
 .opp-cell-name {
   padding: 0 6px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 140px;
+  max-width: 180px;
+  overflow-wrap: anywhere;
 }
 
 .opponent-select-btn {
@@ -3036,7 +3034,7 @@ body[data-theme="dark"] .top-opponents-row:hover {
   }
 
   .opp-cell-name {
-    max-width: 100px;
+    max-width: none;
   }
 }
 @media (max-width: 600px) {
@@ -4658,7 +4656,9 @@ button.rrow:hover {
 }
 
 .who .switch-trigger {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   max-width: 100%;
   border: 0;
   background: none;
@@ -4674,6 +4674,8 @@ button.rrow:hover {
 }
 
 .switch-name {
+  min-width: 0;
+  text-wrap: balance;
   overflow-wrap: anywhere;
   text-decoration: underline;
   text-decoration-color: var(--line-2);
@@ -4682,6 +4684,7 @@ button.rrow:hover {
 }
 
 .switch-chevron {
+  flex: none;
   display: inline-block;
   vertical-align: -3px;
   margin-left: 6px;
@@ -4842,120 +4845,74 @@ button.rrow:hover {
 .score .b { color: var(--b); }
 
 .facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 12px;
   font-size: 14px;
   color: var(--ink-2);
-  margin-top: 14px;
-  text-align: center;
+  margin-top: 4px;
+}
+
+.section-jump,
+.story-filters {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.section-jump:hover,
+.story-filters:hover {
+  text-decoration-color: currentColor;
+}
+
+.facts .section-jump {
+  font-weight: 600;
 }
 
 .share {
-  margin-top: 28px;
+  margin-top: 8px;
 }
 
-/* "If they met today": rating forecast between the names and the record bar. */
 .forecast {
-  max-width: 520px;
-  margin: 22px auto 0;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.forecast-title {
-  margin: 0 0 6px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.forecast-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  margin-bottom: 6px;
-}
-
-.forecast-head .forecast-title {
-  margin: 0;
-}
-
-.forecast-info-btn {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-3);
-  cursor: pointer;
-}
-
-/* A bigger tap target than the icon itself. */
-.forecast-info-btn::after {
-  content: "";
-  position: absolute;
-  inset: -12px;
-}
-
-.forecast-info-btn:hover,
-.forecast-info-btn:focus-visible,
-.forecast-info-btn[aria-expanded="true"] {
-  color: var(--ink);
-}
-
-.forecast-info-btn svg {
-  width: 15px;
-  height: 15px;
-}
-
-.forecast-info {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  z-index: 20;
-  width: min(340px, calc(100vw - 32px));
-  transform: translateX(-50%);
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  margin-top: 20px;
   font-size: 14px;
-  line-height: 21px;
   color: var(--ink-2);
-  text-align: left;
+  border-block: 1px solid var(--line);
 }
 
-.forecast-info[hidden] {
-  display: none;
-}
-
-.forecast-info p {
-  margin: 0 0 10px;
-}
-
-.forecast-info-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.forecast summary {
+  cursor: pointer;
+  padding: 12px 0;
   font-weight: 600;
   color: var(--ink);
 }
 
-.forecast-info-link svg {
-  width: 14px;
-  height: 14px;
+.forecast p {
+  margin: 12px 0 16px;
+}
+
+.forecast a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .share-title {
-  margin-bottom: 8px;
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 .forecast-bar {
@@ -5029,6 +4986,8 @@ button.rrow:hover {
   align-items: center;
   gap: 24px;
 }
+
+.form-order { display: none; }
 
 .form-head {
   display: flex;
@@ -5182,7 +5141,7 @@ body[data-theme="dark"] .chip.win { color: #0F1113; }
 }
 
 .filter-card {
-  flex: 1;
+  flex: 1 1 460px;
   min-width: 0;
 }
 
@@ -5712,14 +5671,19 @@ button.tfoot:hover {
   gap: 8px;
 }
 
+/* The story rail can narrow this column even on wide displays. */
+body[data-comparison-mode="single"] .summary-hero {
+  container-type: inline-size;
+}
+
 .kpis {
   margin-top: 28px;
   display: grid;
-  grid-template-columns: 0.9fr 1.35fr 1fr 1.3fr 1.1fr;
+  grid-template-columns: 0.85fr 1.5fr 0.95fr 1.35fr 1fr;
 }
 
 .kpi {
-  padding: 18px 24px;
+  padding: 18px 16px;
   border-right: 1px solid var(--line);
   min-width: 0;
 }
@@ -5734,7 +5698,7 @@ button.tfoot:hover {
   line-height: 40px;
   font-weight: 600;
   margin-top: 6px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
@@ -6003,6 +5967,8 @@ button.tfoot:hover {
 }
 
 .opponents-table .opponent-select-btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: 0;
   background: none;
   padding: 0;
@@ -6010,7 +5976,7 @@ button.tfoot:hover {
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  min-height: 0;
+  min-height: 44px;
 }
 
 .opponents-table .opponent-select-btn:hover {
@@ -6202,7 +6168,7 @@ body.is-loading .results-skeleton {
 /* ── Story rail ─────────────────────────────────────────────────────
    A section tracker with one finding per section (story.js). Wide screens get a
    sticky column beside the results; smaller screens get a slim bar at the top
-   once the hero has scrolled away, which opens the full list on tap. */
+   that opens the full list on tap and stays visible while scrolling. */
 .story-rail,
 .story-bar {
   display: none;
@@ -6367,24 +6333,51 @@ body.is-loading .results-skeleton {
     display: none !important;
   }
 
+  body.has-story .controls-bar,
   body.has-story [data-story] {
     scroll-margin-top: 84px;
   }
 
-  body.has-story.show-score-bug .story-bar {
-    position: fixed;
+  body.has-story .story-bar {
+    position: sticky;
     top: 0;
-    left: 0;
-    right: 0;
-    z-index: 30;
-    display: block;
+    z-index: 32;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
-    box-shadow: 0 1px 0 var(--line);
-    animation: score-bug-in 0.18s ease-out;
+  }
+
+  body.has-story #summary-intro .crumbs,
+  body.has-story:not(.show-score-bug) .story-bar-text,
+  body.has-story:not(.show-score-bug) .story-bar .story-filters {
+    display: none;
+  }
+
+  body.has-story #summary-section {
+    padding-top: 0;
+  }
+
+  body.has-story .player-hero {
+    padding-top: 16px;
+  }
+
+  .story-bar .story-filters {
+    padding: 0 16px;
+    border-left: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .story-bar-panel {
+    position: absolute;
+    inset: 100% 0 auto;
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
 
   .story-bar-toggle {
+    min-height: 44px;
     position: relative;
     display: block;
     width: 100%;
@@ -6415,8 +6408,7 @@ body.is-loading .results-skeleton {
 
   .story-bar-count {
     margin-left: auto;
-    font-family: var(--num);
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--ink-3);
     white-space: nowrap;
@@ -6441,6 +6433,9 @@ body.is-loading .results-skeleton {
 
   .story-bar-text {
     display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     margin-top: 2px;
     font-size: 14px;
     line-height: 19px;
@@ -6612,9 +6607,11 @@ body[data-comparison-mode="matchup"] .player-only {
     grid-template-columns: 1fr;
     gap: 40px;
   }
+}
 
+@container (max-width: 1060px) {
   .kpis {
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1.65fr 1fr;
   }
 
   .kpi {
@@ -6623,6 +6620,10 @@ body[data-comparison-mode="matchup"] .player-only {
 
   .kpi:nth-child(3) {
     border-right: 0;
+  }
+
+  .kpi:nth-child(4) {
+    grid-column: span 2;
   }
 
   .kpi:nth-child(n + 4) {
@@ -6743,20 +6744,44 @@ body[data-comparison-mode="matchup"] .player-only {
     padding-top: 24px;
   }
 
-  .board {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 20px;
-    gap: 12px;
-    margin-top: 16px;
+  /* Let the two name buttons lead on phones, with the stage immediately above
+     the score. Keep the same board and live controls across viewport changes. */
+  body.has-story[data-comparison-mode="matchup"] #summary-section > .wrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+    padding-top: 16px;
+  }
+
+  body.has-story[data-comparison-mode="matchup"] :is(#summary-results, .summary-hero, .matchup-hero, .board) {
+    display: contents;
+  }
+
+  #summary-section :is(#summary-intro, .controls-bar, .mid, .facts, .share, .verdict, .form-strip, #forecast-slot) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .board .who {
+    grid-row: 1;
+    min-width: 0;
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    justify-items: start;
+  }
+
+  .board .who.b {
+    grid-column: 2;
+    justify-items: end;
   }
 
   .board .mid {
-    grid-column: 1 / 3;
-    grid-row: 2;
+    margin-top: 16px;
   }
 
   .score {
-    font-size: 80px;
+    font-size: min(20vw, 80px);
     line-height: 70px;
     gap: 14px;
   }
@@ -6771,7 +6796,7 @@ body[data-comparison-mode="matchup"] .player-only {
   }
 
   .who .switch-trigger {
-    font-size: 22px;
+    font-size: clamp(18px, 5.2vw, 22px);
     line-height: 28px;
   }
 
@@ -6798,6 +6823,7 @@ body[data-comparison-mode="matchup"] .player-only {
   }
 
   .facts {
+    gap: 0 10px;
     font-size: 13px;
   }
 
@@ -6823,9 +6849,24 @@ body[data-comparison-mode="matchup"] .player-only {
     gap: 6px;
   }
 
-  .form-latest,
-  .form-order {
+  .form-head {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .form-latest {
     display: none;
+  }
+
+  .form-order {
+    display: inline;
+    order: 1;
+    color: var(--ink-2);
+  }
+
+  .form-tally {
+    order: 2;
+    overflow-wrap: anywhere;
   }
 
   .chip {
@@ -6838,10 +6879,34 @@ body[data-comparison-mode="matchup"] .player-only {
   }
 
   .controls-bar {
-    margin-top: 20px;
+    margin-top: 0;
+  }
+
+  .filter-bar:not(:has(.more-filters-btn[aria-expanded="true"])) .filter-bar-period,
+  .filter-bar:not(:has(.more-filters-btn[aria-expanded="true"])) .filter-bar-tournament {
+    display: none;
+  }
+
+  .filter-bar-group {
+    width: 100%;
+  }
+
+  .filter-bar-group select {
+    max-width: 100%;
+  }
+
+  .filter-bar-period,
+  .filter-bar-tournament {
+    order: 1;
+  }
+
+  .filter-bar-advanced,
+  .active-filters {
+    order: 2;
   }
 
   .controls-inner {
+    border-top: 0;
     gap: 8px;
   }
 
@@ -6851,12 +6916,13 @@ body[data-comparison-mode="matchup"] .player-only {
   }
 
   .stage-card .seg {
-    flex: 1;
+    flex: 1 1 100%;
     min-width: 0;
   }
 
   .seg .tab,
   .seg .mode-btn {
+    height: 40px;
     flex: 1;
     justify-content: center;
     padding: 0 6px;
@@ -6871,14 +6937,14 @@ body[data-comparison-mode="matchup"] .player-only {
     gap: 8px;
   }
 
-  /* Years and tournaments share the first row; Filters, copy and share the second. */
+  /* Expand years and tournaments below the primary actions on small screens. */
   .filter-bar-primary {
     display: contents;
   }
 
   .filter-bar-period,
   .filter-bar-tournament {
-    flex: 1 1 140px;
+    flex: 1 1 145px;
     min-width: 0;
     max-width: none;
   }
@@ -7034,13 +7100,36 @@ body[data-comparison-mode="matchup"] .player-only {
   }
 
   .kpi:nth-child(3),
+  .kpi:nth-child(4),
   .kpi:nth-child(5) {
     border-right: 0;
   }
 
   .kpi:nth-child(4),
   .kpi:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+
+  .kpi:nth-child(5) {
     border-bottom: 0;
+  }
+
+  .kpi:nth-child(4),
+  .kpi:nth-child(5) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+    align-items: center;
+    gap: 0 8px;
+  }
+
+  .kpi:nth-child(n + 4) .v {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+
+  .kpi {
+    overflow-wrap: anywhere;
   }
 
   .kpi .v {
@@ -7175,6 +7264,100 @@ body[data-comparison-mode="matchup"] .player-only {
   padding: 24px;
   display: grid;
   gap: 8px;
+}
+
+#t-jumps {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#t-jumps a,
+.t-matchup,
+#t-find summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+#t-jumps a {
+  border: 1px solid var(--line-2);
+  padding: 0 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  background: var(--surface);
+}
+
+.t-matchup {
+  justify-self: start;
+  font-size: 13px;
+  min-height: 32px;
+}
+
+#t-find {
+  max-width: 560px;
+}
+
+#t-find summary {
+  display: list-item;
+  padding-block: 12px;
+}
+
+#t-query {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 8px;
+  font-size: 1rem;
+  padding: 12px;
+}
+
+#t-count {
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+#t-hits {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+#t-hits button {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  text-align: left;
+  background: transparent;
+  padding: 10px;
+  font-size: 14px;
+  color: var(--ink);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+#t-hits button:hover,
+#t-jumps a:hover,
+.t-series:focus,
+.t-table tr:focus {
+  background: var(--ui-soft);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.t-round,
+.t-playoffs,
+.t-round-robin {
+  scroll-margin-block: 16px;
 }
 
 .t-podium {

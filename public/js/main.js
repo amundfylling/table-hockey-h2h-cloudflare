@@ -41,7 +41,7 @@ import {
   updateFilterCount,
 } from "./filters.js";
 import { setupTypeahead } from "./typeahead.js";
-import { renderSummary, initScoreBug } from "./summary.js";
+import { renderSummary, renderIntro, initScoreBug } from "./summary.js";
 import { clearStory, prepareStory, renderStory } from "./story.js";
 import { initOpponents, renderSinglePlayerPanels } from "./opponents.js";
 import {
@@ -154,7 +154,9 @@ function setViewPhase(phase) {
     clearStory();
     if (elements.matchupResult) elements.matchupResult.hidden = true;
   }
-  [elements.summarySection, elements.visualizationsSection, elements.matchesSection]
+  elements.summarySection.hidden = !shows.has("controls");
+  document.getElementById("summary-results").hidden = !shows.has("results");
+  [elements.visualizationsSection, elements.matchesSection]
     .filter(Boolean)
     .forEach((section) => { section.hidden = !shows.has("results"); });
   if (elements.singlePlayerSection) {
@@ -252,6 +254,7 @@ export function updateView() {
   if (state.page > totalPages) state.page = totalPages;
   if (state.page < 1) state.page = 1;
 
+  renderIntro();
   if (!state.filteredMatches.length) {
     resetFormPresentation();
     setViewPhase("filteredEmpty");

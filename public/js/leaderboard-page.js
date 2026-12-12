@@ -64,8 +64,8 @@ export function withWorldRankGap(players) {
 // steps would leave most of the slider unused.
 export const MIN_GAMES_STEPS = [0, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000];
 
-// The players that pass the filters, each with its rank by rating among them, in the
-// chosen order. The vs WR place counts every world-ranked player in the view (Active or All
+// A name lookup finds a place within the ranking set by activity, games and nation. In the
+// chosen view, the vs WR place counts every world-ranked player in the view (Active or All
 // time, and the minimum games), whatever the nation and name filters.
 export function visiblePlayers(players, {
   query, nation, active, cutoff, sort, ascending, minGames = 0,
@@ -73,8 +73,9 @@ export function visiblePlayers(players, {
   const inView = players.filter((p) => (!active || (p.last_played && p.last_played >= cutoff))
     && (p.games || 0) >= minGames);
   const ranked = withWorldRankGap(inView)
-    .filter((p) => (!nation || p.nation === nation) && matchesQuery(p.name, query))
-    .map((p, index) => ({ ...p, rank: index + 1 }));
+    .filter((p) => !nation || p.nation === nation)
+    .map((p, index) => ({ ...p, rank: index + 1 }))
+    .filter((p) => matchesQuery(p.name, query));
   if (sort === "rating" && !ascending) return ranked;
   const key = SORTS[sort] || SORTS.rating;
   const direction = ascending ? -1 : 1;
@@ -146,6 +147,7 @@ function render() {
   $("b-status").textContent = list.length
     ? `${formatNumber(list.length)} ${list.length === 1 ? "player" : "players"}`
     : "No players";
+  if (state.nation) $("b-status").textContent += ` · Ranked within ${state.nation}`;
   document.querySelectorAll("th button[data-sort]").forEach((button) => {
     const th = button.closest("th");
     if (button.dataset.sort === state.sort) {

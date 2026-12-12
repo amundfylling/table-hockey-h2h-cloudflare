@@ -1,3 +1,4 @@
+import { requestView } from "./dom.js";
 import { state, elements } from "./state.js";
 import { cancelOpponentLoading, setOpponentBox } from "./data.js";
 import {
@@ -6,6 +7,7 @@ import {
 } from "./utils.js";
 import {
   getPlayerById,
+  getAliasGroup,
   resolvePlayerId,
   clearInputPlayer,
   setInputPlayer,
@@ -63,14 +65,14 @@ function normalizeAliasIds(ids) {
 }
 
 export function buildSuggestions(query) {
-  const value = normalizeText(query);
+  const words = normalizeText(query).split(/\s+/).filter(Boolean);
   let results = [];
-  if (value.length === 0) {
+  if (!words.length) {
     results = [...state.players];
   } else {
     for (const player of state.players) {
       if (!player.name) continue;
-      if (player.search_key && player.search_key.includes(value)) {
+      if (words.every((word) => player.search_key?.includes(word))) {
         results.push(player);
       }
     }
@@ -90,20 +92,34 @@ export function buildSuggestions(query) {
 
 export function buildOpponentSuggestions(query, opponents = state.opponentsOfA, limit = 20) {
   if (!opponents.size) return [];
-  const value = normalizeText(query);
+  const words = normalizeText(query).split(/\s+/).filter(Boolean);
   let results = [];
 
   for (const [oppId, oppData] of opponents) {
     const player = getPlayerById(oppId);
     if (!player || !player.name) continue;
-    if (value.length >= 1) {
-      if (!player.search_key || !player.search_key.includes(value)) continue;
-    }
+    // The opponent map is keyed by the group's primary profile. Also match the
+    // other spellings before concluding that this pair has no recorded games.
+    if (words.length && !getAliasGroup(oppId).some((id) => {
+      const key = getPlayerById(id)?.search_key;
+      return words.every((word) => key?.includes(word));
+    })) continue;
     results.push({ ...player, totalMatches: oppData.totalMatches });
   }
 
   results.sort((a, b) => b.totalMatches - a.totalMatches);
   return withGroupedDuplicateSuggestions(results).slice(0, limit);
+}
+
+// Only offer a career when the index knows the player but there is no shared game.
+// Exclude both sides of an existing matchup, including their other profile IDs.
+export function careerAlternatives(query, excludedIds) {
+  if (!query.trim()) return [];
+  const excluded = new Set(excludedIds.flatMap(getAliasGroup));
+  return buildSuggestions(query)
+    .filter((item) => !excluded.has(item.id) && !item.inGroup)
+    .slice(0, 5)
+    .map((item) => ({ ...item, careerOnly: true }));
 }
 
 // Players listed under the same name (such as two "Andrey Babintsev" entries) get a short
@@ -200,11 +216,13 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
   let currentItems = [];
   let debouncedUpdate = null;
   const isPlayerB = options.forPlayerB || false;
+  const feedback = document.getElementById("search-feedback");
   inputEl.setAttribute("aria-autocomplete", "list");
   inputEl.setAttribute("aria-controls", listEl.id);
   inputEl.setAttribute("aria-expanded", "false");
 
   const closeList = () => {
+    if (feedback && listEl.classList.contains("is-open")) feedback.textContent = "";
     if (debouncedUpdate) debouncedUpdate.cancel();
     listEl.classList.remove("is-open");
     listEl.innerHTML = "";
@@ -236,27 +254,33 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
         return;
       }
     }
+    if (isPlayerB && !items.length && !career && !state.opponentsLoading) {
+      items = careerAlternatives(inputEl.value, [resolvePlayerId(elements.playerA)]);
+    }
     if (!items.length && !career) {
-      if (isPlayerB && resolvePlayerId(elements.playerA)) {
-        const msg = document.createElement("div");
-        msg.className = "empty-message";
-        msg.textContent = state.opponentsLoading
-          ? "Loading opponents…"
-          : state.opponentsOfA.size
-            ? "No matching opponents"
-            : "No recorded opponents available";
-        msg.setAttribute("role", "option");
-        msg.setAttribute("aria-disabled", "true");
-        listEl.appendChild(msg);
-        openList();
-        currentItems = [];
-        return;
-      }
-      closeList();
+      const msg = document.createElement("div");
+      msg.className = "empty-message";
+      msg.textContent = state.opponentsLoading && isPlayerB
+        ? "Loading opponents…"
+        : "No player found. Check the spelling or try part of a surname.";
+      msg.setAttribute("role", "option");
+      msg.setAttribute("aria-disabled", "true");
+      listEl.appendChild(msg);
+      if (feedback) feedback.textContent = msg.textContent;
+      currentItems = [];
+      openList();
       return;
     }
-    currentItems = items.some((item) => item.isGroup) ? items : withGroupedDuplicateSuggestions(items);
+    currentItems = items;
     if (career) currentItems = [career, ...currentItems];
+    if (items[0]?.careerOnly) {
+      const note = document.createElement("div");
+      note.className = "empty-message";
+      note.setAttribute("role", "presentation");
+      note.textContent = "No recorded meetings. View a career instead.";
+      listEl.appendChild(note);
+      if (feedback) feedback.textContent = note.textContent;
+    }
     const twins = twinLabels(currentItems);
     const fragment = document.createDocumentFragment();
     currentItems.forEach((player, idx) => {
@@ -284,7 +308,13 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
       btn.dataset.id = player.id;
       if (player.ids?.length > 1) btn.dataset.ids = player.ids.join(",");
       btn.appendChild(createSuggestionIdentity(player));
-      if (player.isGroup) {
+      if (player.careerOnly) {
+        const action = document.createElement("span");
+        action.className = "muted";
+        const twin = twins.get(Number(player.id));
+        action.textContent = twin ? `${twin} · View career →` : "View career →";
+        btn.appendChild(action);
+      } else if (player.isGroup) {
         const groupMeta = document.createElement("span");
         groupMeta.className = "game-count";
         const games = isPlayerB && player.totalMatches != null
@@ -326,6 +356,16 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
       inputEl.removeAttribute("aria-activedescendant");
     }
     openList();
+  };
+
+  const choose = (player) => {
+    if (!player) return;
+    closeList();
+    if (player.isCareer) return options.onViewPlayer();
+    if (player.careerOnly) return requestView({ p1: player.id, p1Ids: player.ids });
+    setInputPlayer(inputEl, player);
+    if (isPlayerB) options.onCompare?.();
+    else options.onPlayerSelect?.(player);
   };
 
   const updateList = () => {
@@ -372,7 +412,10 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
       return;
     }
     const items = currentItems;
-    if (!items.length) return;
+    if (!items.length) {
+      if (event.key === "Enter") event.preventDefault();
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       activeIndex = (activeIndex + 1) % items.length;
@@ -383,22 +426,7 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
       renderList(items);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      const selected = items[activeIndex] || items[0];
-      if (selected?.isCareer) {
-        closeList();
-        options.onViewPlayer();
-        return;
-      }
-      if (selected) {
-        setInputPlayer(inputEl, selected);
-        closeList();
-        if (!isPlayerB && options.onPlayerSelect) {
-          options.onPlayerSelect(selected);
-        }
-        if (isPlayerB && options.onCompare) {
-          options.onCompare();
-        }
-      }
+      choose(items[activeIndex] || items[0]);
     }
   });
 
@@ -411,22 +439,7 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
   listEl.addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) return;
-    const player = currentItems[Number(button.dataset.index)] || getPlayerById(Number(button.dataset.id));
-    if (player?.isCareer) {
-      closeList();
-      options.onViewPlayer();
-      return;
-    }
-    if (player) {
-      setInputPlayer(inputEl, player);
-      closeList();
-      if (!isPlayerB && options.onPlayerSelect) {
-        options.onPlayerSelect(player);
-      }
-      if (isPlayerB && options.onCompare) {
-        options.onCompare();
-      }
-    }
+    choose(currentItems[Number(button.dataset.index)]);
   });
 
   inputEl.addEventListener("blur", () => {

@@ -5,7 +5,7 @@ import { state, elements } from "./state.js";
 import { formatNumber } from "./utils.js";
 import { getSelectionIds } from "./players.js";
 import { fetchOpponentCounts } from "./data.js";
-import { buildOpponentSuggestions, createSuggestionIdentity } from "./typeahead.js";
+import { buildOpponentSuggestions, careerAlternatives, createSuggestionIdentity } from "./typeahead.js";
 import { el, icon, ICONS, requestView } from "./dom.js";
 
 let openSwitcher = null;
@@ -68,6 +68,7 @@ export function createPlayerSwitcher(player, side, careerIds) {
     placeholder: "Search opponents",
   });
   const list = el("div", { id: listId, class: "typeahead switcher-list", role: "listbox", "aria-label": "Opponents" });
+  const feedback = el("p", { class: "sr-only", role: "status" });
   const career = el("button", { class: "switcher-career", type: "button" },
     el("span", {}, `View ${player.name}'s career`), icon(ICONS.right));
 
@@ -82,7 +83,7 @@ export function createPlayerSwitcher(player, side, careerIds) {
   el("div", { class: "input-shell switcher-search" },
     icon(["M20 20l-3.5-3.5", "M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z"], "input-icon"),
     input),
-  list,
+  feedback, list,
   career);
 
   let opponents = null;
@@ -91,6 +92,7 @@ export function createPlayerSwitcher(player, side, careerIds) {
   let loadController = null;
 
   const message = (text) => {
+    feedback.textContent = text;
     items = [];
     activeIndex = -1;
     input.removeAttribute("aria-activedescendant");
@@ -101,15 +103,18 @@ export function createPlayerSwitcher(player, side, careerIds) {
     if (!opponents) return;
     // The player being replaced is already on screen, so leave them out.
     const currentIds = new Set(sideIds(side, player));
-    items = buildOpponentSuggestions(input.value, opponents, 40)
-      .filter((item) => !currentIds.has(Number(item.id)));
+    const matches = buildOpponentSuggestions(input.value, opponents, 40);
+    items = matches.filter((item) => !currentIds.has(Number(item.id)));
+    if (!matches.length) items = careerAlternatives(input.value, [...currentIds, other.id]);
     if (!items.length) {
-      message(input.value.trim() ? "No opponents match" : "No other opponents yet");
+      message(matches.length ? "Already comparing these players" : input.value.trim()
+        ? "No other player found. Check the spelling or try a surname." : "No other opponents yet");
       return;
     }
+    feedback.textContent = items[0].careerOnly ? "No recorded meetings. View a career instead." : "";
     if (activeIndex >= items.length) activeIndex = items.length - 1;
     list.replaceChildren(...items.map((item, index) => {
-      const games = item.totalMatches != null && !item.inGroup
+      const games = item.careerOnly ? "View career →" : item.totalMatches != null && !item.inGroup
         ? `${formatNumber(item.totalMatches)} game${item.totalMatches === 1 ? "" : "s"}`
         : item.inGroup ? `#${item.id}` : "";
       return el("button", {
@@ -122,6 +127,9 @@ export function createPlayerSwitcher(player, side, careerIds) {
         dataset: { index: String(index) },
       }, createSuggestionIdentity(item), games ? el("span", { class: "game-count" }, games) : null);
     }));
+    if (items[0].careerOnly) list.prepend(el("div", {
+      class: "empty-message", role: "presentation",
+    }, feedback.textContent));
     if (activeIndex >= 0) {
       input.setAttribute("aria-activedescendant", `${listId}-${activeIndex}`);
       list.querySelector(".is-active")?.scrollIntoView({ block: "nearest" });
@@ -134,7 +142,8 @@ export function createPlayerSwitcher(player, side, careerIds) {
     if (!item) return;
     const kept = keptSelection(side);
     closePlayerSwitcher();
-    openMatchup(side, kept, item);
+    if (item.careerOnly) requestView({ p1: item.id, p1Ids: item.ids });
+    else openMatchup(side, kept, item);
   };
 
   const load = async () => {

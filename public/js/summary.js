@@ -13,7 +13,7 @@ import { updateFormTitle, getChronologicalItems } from "./form.js?v=20260801-gen
 import { getActiveFilterCount } from "./filters.js";
 import { el, icon, ICONS, requestView } from "./dom.js";
 import { createPlayerSwitcher, closePlayerSwitcher } from "./switcher.js";
-import { playoffGameChance, seriesWinChance } from "./forecast.js";
+import { viewForecast } from "./forecast.js";
 import {
   buildVerdict,
   groupTournaments,
@@ -96,12 +96,16 @@ function plural(count, one, many) {
   return `${formatNumber(count)} ${count === 1 ? one : many}`;
 }
 
-function getScopeLabel() {
-  const stage = {
+function stageLabel() {
+  return {
     overall: "Overall",
     "round-robin": "Round-robin",
     playoff: isSeriesMode() ? "Playoff series" : "Playoff games",
   }[state.stageTab] || "Overall";
+}
+
+function getScopeLabel() {
+  const stage = stageLabel();
   const prefix = isSinglePlayerMode() ? "Career" : "Head-to-head";
   const filtered = getActiveFilterCount() > 0 ? " · Filtered" : "";
   return `${prefix} · ${stage}${filtered}`;
@@ -176,97 +180,36 @@ export function forecastFor(playerA, playerB) {
   return null;
 }
 
-// Closes the open forecast explainer on Escape or a click elsewhere. Bound once.
-let forecastInfoBound = false;
-function bindForecastInfoDismiss() {
-  if (forecastInfoBound) return;
-  forecastInfoBound = true;
-  const close = (focusButton) => {
-    document.querySelectorAll(".forecast-info-btn[aria-expanded='true']").forEach((button) => {
-      button.setAttribute("aria-expanded", "false");
-      document.getElementById(button.getAttribute("aria-controls"))?.setAttribute("hidden", "");
-      if (focusButton) button.focus();
-    });
-  };
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".forecast-head")) close(false);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && document.querySelector(".forecast-info-btn[aria-expanded='true']")) {
-      close(true);
-    }
+export function currentForecast() {
+  return viewForecast(forecastFor(state.playerA, state.playerB), {
+    playoff: state.stageTab === "playoff",
+    series: isSeriesMode(),
+    bestOf: state.filters.bestOf,
   });
 }
 
-function createForecastInfo(series) {
-  bindForecastInfoDismiss();
-  const id = "forecast-info";
-  const basis = "It comes from both players' ratings, which count every game and its goal "
-    + "difference, and how their earlier meetings went compared with what the ratings expected.";
-  const intro = series
-    ? "The chance of winning a best-of-7 playoff series (first to four wins) if the two met today. "
-      + "Each game's chance has no draws, since a drawn game goes to overtime. "
-    : "The chance of each result if the two played one game today. ";
-  const panel = el("div", { id, class: "forecast-info", hidden: true },
-    el("p", {}, intro, basis),
-    el("a", { href: "ratings", class: "forecast-info-link" }, "How the ratings and forecast work",
-      icon(ICONS.right)));
-  const button = el("button", {
-    type: "button",
-    class: "forecast-info-btn",
-    "aria-expanded": "false",
-    "aria-controls": id,
-    "aria-label": "About this forecast",
-    onclick: () => {
-      const open = button.getAttribute("aria-expanded") !== "true";
-      button.setAttribute("aria-expanded", open ? "true" : "false");
-      panel.hidden = !open;
-    },
-  }, icon(ICONS.info));
-  return el("div", { class: "forecast-head" },
-    el("h2", { class: "forecast-title" },
-      series ? "If they met in a best-of-7 series today" : "If they met today"),
-    button,
-    panel);
-}
-
-function createForecast() {
-  const forecast = forecastFor(state.playerA, state.playerB);
+function createForecast(open) {
+  const forecast = currentForecast();
   if (!forecast) return null;
+  const { label, win, draw, loss } = forecast;
   const pct = (value) => `${Math.round(value * 100)}%`;
   const nameA = lastName(state.playerA.name);
   const nameB = lastName(state.playerB.name);
-  if (isSeriesMode()) {
-    const win = seriesWinChance(playoffGameChance(forecast), 4);
-    const loss = 1 - win;
-    return el("div", { class: "forecast" },
-      createForecastInfo(true),
-      el("div", {
-        class: "forecast-bar",
-        role: "img",
-        "aria-label": `Chance of winning a best-of-7 series if they met today: ${nameA} ${pct(win)}, ${nameB} ${pct(loss)}.`,
-      },
+  return el("details", { class: "forecast", open },
+    el("summary", {}, label),
+    el("div", { class: "forecast-bar", "aria-hidden": "true" },
       el("span", { style: { width: `${win * 100}%`, background: "var(--a)" } }),
+      draw == null ? null : el("span", {
+        style: { width: `${draw * 100}%`, background: "var(--draw)" },
+      }),
       el("span", { style: { width: `${loss * 100}%`, background: "var(--b)" } })),
-      el("div", { class: "forecast-labels", "aria-hidden": "true" },
-        el("span", {}, el("b", {}, pct(win)), ` ${nameA} wins the series`),
-        el("span", {}, `${nameB} wins the series `, el("b", {}, pct(loss)))));
-  }
-  const [win, draw, loss] = forecast;
-  return el("div", { class: "forecast" },
-    createForecastInfo(false),
-    el("div", {
-      class: "forecast-bar",
-      role: "img",
-      "aria-label": `Forecast for one game if they met today: ${nameA} ${pct(win)}, draw ${pct(draw)}, ${nameB} ${pct(loss)}.`,
-    },
-    el("span", { style: { width: `${win * 100}%`, background: "var(--a)" } }),
-    el("span", { style: { width: `${draw * 100}%`, background: "var(--draw)" } }),
-    el("span", { style: { width: `${loss * 100}%`, background: "var(--b)" } })),
-    el("div", { class: "forecast-labels", "aria-hidden": "true" },
+    el("div", { class: "forecast-labels" },
       el("span", {}, el("b", {}, pct(win)), ` ${nameA}`),
-      el("span", {}, `Draw ${pct(draw)}`),
-      el("span", {}, `${nameB} `, el("b", {}, pct(loss)))));
+      draw == null ? null : el("span", {}, `Draw ${pct(draw)}`),
+      el("span", {}, `${nameB} `, el("b", {}, pct(loss)))),
+    el("p", {}, "Based on current ratings and past meetings across all years. ",
+      draw == null ? "Tied playoff games go to overtime. " : "",
+      el("a", { href: "ratings" }, "How the forecast works")));
 }
 
 function createMatchupHero(items, summary) {
@@ -289,21 +232,21 @@ function createMatchupHero(items, summary) {
   el("span", { class: "dash", "aria-hidden": "true" }, "–"),
   el("span", { class: "num b hero-num--b" }, formatNumber(winsB)));
 
-  const facts = el("p", { class: "facts" }, [
-    series ? plural(total, "playoff series", "playoff series") : plural(total, "game", "games"),
-    formatSpan(first?.date, last?.end_date || last?.date),
-    plural(tournaments, "tournament", "tournaments"),
-  ].filter(Boolean).join(" · "));
+  const count = series ? "playoff series" : total === 1 ? "game" : "games";
+  const facts = el("div", { class: "facts" },
+    sectionJump("games", `${formatNumber(total)} ${count}`),
+    draws ? el("span", {}, series ? `${draws} tied` : plural(draws, "draw", "draws")) : null,
+    el("span", {}, formatSpan(first?.date, last?.end_date || last?.date)),
+    sectionJump("tournaments", plural(tournaments, "tournament", "tournaments")));
 
   const bar = el("div", { class: "share-bar", "aria-hidden": "true" },
     el("span", { style: { width: `${pctA}%`, background: "var(--a)" } }),
     draws ? el("span", { style: { width: `${pctD}%`, background: "var(--draw)" } }) : null,
     el("span", { style: { width: `${pctB}%`, background: "var(--b)" } }));
-  const drawWord = series ? "tied" : draws === 1 ? "draw" : "draws";
   const winWord = series ? "series won" : "wins";
   const labels = el("div", { class: "share-labels" },
     el("span", {}, el("b", {}, PCT(pctA)), ` ${winWord}`),
-    el("span", {}, `${formatNumber(draws)} ${drawWord} · ${PCT(pctD)}`),
+    draws ? el("span", {}, `${PCT(pctD)} ${series ? "tied" : "drawn"}`) : null,
     el("span", {}, el("b", {}, PCT(pctB)), ` ${winWord}`));
 
   const groups = series ? [] : groupTournaments(items);
@@ -318,18 +261,14 @@ function createMatchupHero(items, summary) {
     verdictParts.map((part) => (part.strong ? el("strong", {}, part.text) : part.text)));
 
   return el("div", { class: "matchup-hero" },
-    crumbs([
-      { label: "Head-to-head", nav: "home" },
-      { label: `${lastName(state.playerA.name)} vs ${lastName(state.playerB.name)}` },
-    ]),
     el("div", { class: "board", dataset: { lead: winsA === winsB ? "tie" : winsA > winsB ? "a" : "b" } },
       createWho(state.playerA, "a"),
-      el("div", { class: "mid" }, score, facts),
+      el("div", { class: "mid" }, score),
       createWho(state.playerB, "b")),
-    createForecast(),
+    facts,
     el("div", { class: "share" },
-      el("h2", { class: "forecast-title share-title" },
-        series ? "Series record so far" : "Record so far"),
+      el("h2", { class: "share-title" },
+        `${stageLabel()} record`),
       bar,
       labels),
     verdict);
@@ -430,8 +369,7 @@ function kpi(label, value, sub, className = "") {
     el("div", { class: "s" }, sub));
 }
 
-function createPlayerHero(items, summary) {
-  const series = isSeriesMode();
+function createPlayerHero() {
   const player = enrichPlayerRecord(state.playerA);
   const firstEver = getChronologicalItems(state.baseMatches)[0];
   const born = birthYear(player);
@@ -439,20 +377,31 @@ function createPlayerHero(items, summary) {
     born ? `Born ${born}` : "",
     firstEver?.date ? `Playing since ${monthYear(firstEver.date)}` : "",
   ]);
-  const { winsA, winsB, draws, total } = summary;
-  const records = opponentRecords(items, (id) => getAliasGroup(id)[0]);
-  const topTwo = records.slice(0, 2).reduce((sum, record) => sum + record.games, 0);
-  const diff = summary.goalsA - summary.goalsB;
-  const perItem = total ? diff / total : 0;
-
   const compare = el("button", {
     class: "btn primary",
     type: "button",
     onclick: () => requestView({ action: "compare-with" }),
   }, icon(ICONS.swap), "Compare with…");
 
-  const kpis = el("div", { class: "panel kpis" },
-    kpi(series ? "Series" : "Games", formatNumber(total),
+  return el("div", { class: "player-hero" },
+    crumbs([{ label: "Players", nav: "players" }, { label: player.name }]),
+    el("div", { class: "p-top" },
+      el("div", {},
+        el("p", { class: "p-name" }, player.name),
+        meta ? el("p", { class: "p-meta" }, meta) : null),
+      el("div", { class: "actions" }, compare)));
+}
+
+function createPlayerStats(items, summary) {
+  const series = isSeriesMode();
+  const { winsA, winsB, draws, total } = summary;
+  const records = opponentRecords(items, (id) => getAliasGroup(id)[0]);
+  const topTwo = records.slice(0, 2).reduce((sum, record) => sum + record.games, 0);
+  const diff = summary.goalsA - summary.goalsB;
+  const perItem = total ? diff / total : 0;
+
+  return el("div", { class: "panel kpis" },
+    kpi(series ? "Series" : "Games", sectionJump("games", formatNumber(total), series ? "series" : "games"),
       plural(summary.tournaments?.size || 0, "tournament", "tournaments")),
     kpi("Record", `${formatNumber(winsA)}–${formatNumber(draws)}–${formatNumber(winsB)}`,
       series ? "Won, tied, lost" : "Wins, draws, losses", "rec"),
@@ -463,18 +412,27 @@ function createPlayerHero(items, summary) {
         plural(summary.totalGames, "game played", "games played"))
       : kpi("Goals", `${formatNumber(summary.goalsA)}–${formatNumber(summary.goalsB)}`,
         `${perItem >= 0 ? "+" : "−"}${Math.abs(perItem).toFixed(2)} per game`),
-    kpi("Opponents", formatNumber(records.length),
+    kpi("Opponents", sectionJump("opponents", formatNumber(records.length), "opponents"),
       records.length > 2 && total ? `${Math.round((topTwo / total) * 100)}% of ${series ? "series" : "games"} against two of them` : ""));
+}
 
-  return el("div", { class: "player-hero" },
-    crumbs([{ label: "Players", nav: "players" }, { label: player.name }]),
-    el("div", { class: "p-top" },
-      el("div", {},
-        // The page heading is the hidden #headline, which already names the player.
-        el("p", { class: "p-name" }, player.name),
-        meta ? el("p", { class: "p-meta" }, meta) : null),
-      el("div", { class: "actions" }, compare)),
-    kpis);
+// Jump within the current filtered view without changing the share URL.
+function sectionJump(key, label, unit = "") {
+  return el("button", {
+    type: "button", class: "section-jump", dataset: { jump: key },
+    "aria-label": unit ? `${label} ${unit}` : null,
+  }, label);
+}
+
+export function renderIntro() {
+  elements.headline.textContent = isSinglePlayerMode()
+    ? state.playerA.name
+    : `${state.playerA.name} vs ${state.playerB.name}`;
+  const intro = document.getElementById("summary-intro");
+  intro.replaceChildren(isSinglePlayerMode() ? createPlayerHero() : crumbs([
+    { label: "Head-to-head", nav: "home" },
+    { label: `${lastName(state.playerA.name)} vs ${lastName(state.playerB.name)}` },
+  ]));
 }
 
 // ── Shared ──────────────────────────────────────────────────────────
@@ -547,7 +505,7 @@ function renderScoreBug(winsA, winsB) {
 }
 
 export function initScoreBug() {
-  const hero = elements.summaryHero;
+  const hero = elements.summarySection;
   if (!hero || typeof IntersectionObserver !== "function") return;
   const observer = new IntersectionObserver(([entry]) => {
     const scrolledPast = !entry.isIntersecting && entry.boundingClientRect.bottom < 0;
@@ -557,24 +515,24 @@ export function initScoreBug() {
 }
 
 export function renderSummary(items) {
-  updateFormTitle();
+  updateFormTitle(items.length);
   if (!state.playerA || (!isSinglePlayerMode() && !state.playerB)) return;
   const single = isSinglePlayerMode();
   const summary = itemSummary(items);
   elements.record.hidden = true;
   renderMatchupResult(summary);
 
-  elements.headline.textContent = single
-    ? state.playerA.name
-    : `${state.playerA.name} vs ${state.playerB.name}`;
   if (elements.summaryScope) elements.summaryScope.textContent = getScopeLabel();
   elements.subhead.textContent = summary.total
     ? getScopeLabel()
     : "No games for this filter.";
 
   closePlayerSwitcher();
+  const slot = document.getElementById("forecast-slot");
+  const forecast = single ? null : createForecast(slot.querySelector("details")?.open);
+  slot.replaceChildren(...(forecast ? [forecast] : []));
   if (single) {
-    elements.summaryHero.replaceChildren(createPlayerHero(items, summary));
+    elements.summaryHero.replaceChildren(createPlayerStats(items, summary));
     elements.summaryGrid.replaceChildren();
   } else {
     const hero = createMatchupHero(items, summary);
