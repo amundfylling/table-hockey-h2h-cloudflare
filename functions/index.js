@@ -87,7 +87,7 @@ function edgeCache() {
   }
 }
 
-async function loadPlayerFile(env, url, id) {
+export async function loadPlayerFile(env, url, id) {
   const dataResponse = await env.ASSETS.fetch(new URL(`/data/og/${id}.json`, url));
   if (!dataResponse.ok) return null;
   const data = await dataResponse.json();

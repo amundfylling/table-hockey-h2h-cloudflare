@@ -9835,3 +9835,29 @@ body[data-theme="dark"] .g-shot-dark {
 .page-summary a {
   color: var(--a);
 }
+
+/* Seasonal links on the home screen and individual profiles. */
+.home-intro .wrapped-link, .p-top .wrapped-link {
+  color: var(--ink);
+  background: var(--a-tint);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.home-intro .wrapped-link {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 10px 16px;
+  font-size: .9375rem;
+  border-radius: 999px;
+  text-decoration: none;
+}
+.home-intro .wrapped-link:hover, .p-top .wrapped-link:hover:not(:disabled) {
+  color: var(--bg);
+  background: var(--ink);
+}
+.p-top .actions { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .p-top .actions .btn { flex-basis: 144px; padding-inline: 10px; }
+}
