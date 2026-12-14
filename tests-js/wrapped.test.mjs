@@ -24,6 +24,10 @@ test("Wrapped only counts 2026, orders streaks, and combines opponents' alias re
   assert.equal(data.total, 5);
   assert.deepEqual([data.wins, data.draws, data.losses, data.rate], [3, 1, 1, "60%"]);
   assert.equal(data.streak, 2);
+  assert.deepEqual(data.scores, ["4–1", "6–4"]);
+  assert.equal(data.span, "2 Jan – 3 Jan 2026");
+  assert.deepEqual(data.results, ["B", "A", "A", "D", "A"]);
+  assert.equal(data.rematches, 1);
   assert.equal(data.cards[3].id, "streak");
   assert.deepEqual([data.goals, data.high, data.average], [14, 6, "2.80"]);
   assert.deepEqual([data.days, data.events, data.opponents], [5, 2, 3]);
@@ -32,13 +36,30 @@ test("Wrapped only counts 2026, orders streaks, and combines opponents' alias re
 });
 
 test("short seasons get five posters, including a peak playing date instead of a zero streak", () => {
-  const data = wrappedSeason([game(1, 3, 0, 2), game(1, 3, 0, 0)]);
+  const data = wrappedSeason([
+    { ...game(1, 3, 0, 0), round_number: 2 },
+    { ...game(1, 3, 0, 2), round_number: 1 },
+  ]);
   assert.equal(data.cards.length, 5);
   assert.equal(data.cards[3].id, "day");
   assert.equal(data.cards[3].caption, "2 games on 1 Jan 2026");
   assert.equal(data.rate, "0%");
   assert.equal(data.top.length, 1);
+  assert.deepEqual(data.scores, ["0–2", "0–0"]);
   assert.equal(wrappedSeason([{ ...game(1, 1, 1, 2), year: "2024" }]), null);
+});
+
+test("monthly goals keep empty months, and old peak-day shares still use that day's games", () => {
+  const december = { ...game(1, 4, 5, 1), date: "2026-12-01", ts: Date.parse("2026-12-01") };
+  const games = [december, game(2, 2, 2, 0), game(1, 1, 1, 0), game(2, 3, 3, 2)];
+  const data = wrappedSeason(games);
+  assert.deepEqual(data.months, [6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5]);
+  assert.equal(data.rematches, 0);
+  assert.equal(data.streak, 4);
+  const day = wrappedSeason(games, undefined, undefined, true);
+  assert.equal(day.cards[3].id, "day");
+  assert.equal(day.span, "2 Jan 2026");
+  assert.deepEqual(day.scores, ["2–0", "3–2"]);
 });
 
 const html = readFileSync(new URL("../public/wrapped.html", import.meta.url), "utf8");

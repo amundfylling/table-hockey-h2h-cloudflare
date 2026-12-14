@@ -17,8 +17,8 @@
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=20261213-wrapped" />
-  <link rel="stylesheet" href="wrapped.css?v=1" />
+  <link rel="stylesheet" href="styles.css?v=20261214-wrapped" />
+  <link rel="stylesheet" href="wrapped.css?v=2" />
   <link rel="modulepreload" href="js/constants.js" />
   <link rel="modulepreload" href="js/data.js" />
   <link rel="modulepreload" href="js/dom.js" />
@@ -35,11 +35,14 @@
 <body data-theme="dark" class="wrapped">
   <header>
     <a href="./?home" class="brand-home"><img src="nbhf-logo.png" width="21" height="32" alt="" />Table Hockey H2H</a>
-    <a href="wrapped" id="find" hidden>Find your Wrapped <span aria-hidden="true">↗</span></a>
+    <a href="wrapped" id="find" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      Find your Wrapped
+    </a>
   </header>
   <main>
     <section id="intro">
-      <img src="wrapped-2026.jpg" width="1200" height="630" alt="" />
+      <img id="cover" src="wrapped-2026.jpg" width="1200" height="630" alt="" />
       <h1 id="welcome">2026 Wrapped</h1>
       <p id="message" role="status">Loading players…</p>
       <div id="picker" class="player-field" hidden>
@@ -63,11 +66,11 @@
       </div>
       <div id="controls">
         <div class="identity">
-          <h1 id="title"><span>2026</span> Wrapped</h1>
-          <a id="profile"></a>
+          <h1 id="title">2026 Wrapped</h1>
+          <a id="profile"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
         </div>
         <div id="posters" role="group" aria-label="Choose poster"></div>
-        <p id="caption" aria-live="polite" aria-atomic="true"></p>
+        <p id="caption" class="sr-only" aria-live="polite" aria-atomic="true"></p>
         <div class="formats" role="group" aria-label="Image format">
           <button type="button" id="post" aria-pressed="true"><i></i>Post <span>4:5</span></button>
           <button type="button" id="story" aria-pressed="false"><i></i>Story <span>9:16</span></button>

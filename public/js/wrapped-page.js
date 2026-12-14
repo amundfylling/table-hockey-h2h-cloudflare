@@ -9,7 +9,7 @@ import { drawPoster, posterFonts } from "./wrapped-art.js";
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 
-function showPosters(data, name, updated) {
+function showPosters(data, name, metadata) {
   const buttons = [];
   const formats = ["post", "story"];
   const canvas = document.createElement("canvas");
@@ -18,7 +18,16 @@ function showPosters(data, name, updated) {
   let story = params.get("format") === "story";
   let file, imageUrl, generation = 0;
   const canCopy = navigator.clipboard?.write && window.ClipboardItem;
+  let updated = "Recorded 2026 games";
   const note = (message) => { $("note").textContent = message || updated; };
+  // A slow date lookup should neither delay the poster nor overwrite copy feedback.
+  metadata.then((meta) => {
+    const day = meta?.generated_at?.slice(0, 10);
+    if (!day) return;
+    const show = $("note").textContent === updated;
+    updated = `Results updated ${formatDate(day)}`;
+    if (show) note();
+  });
 
   // Prepare a real PNG before the next tap so iOS can open the share sheet immediately.
   function select(next) {
@@ -32,7 +41,6 @@ function showPosters(data, name, updated) {
     if (story) url.searchParams.set("format", "story");
     else url.searchParams.delete("format");
     history.replaceState(null, "", url);
-    document.body.style.setProperty("--highlight", index === 2 || index === 3 ? "var(--a)" : "var(--b)");
     $("caption").textContent = card.caption;
     $("save").removeAttribute("href");
     $("share").disabled = $("copy").disabled = true;
@@ -65,15 +73,11 @@ function showPosters(data, name, updated) {
       } catch {
         $("share").hidden = true;
       }
-      $("save").querySelector("span").textContent = $("share").hidden ? "Save poster" : "Save";
+      $("save").querySelector("span").textContent = $("share").hidden ? "Download PNG" : "Save";
       $("copy").hidden = !canCopy;
       $("share").disabled = $("copy").disabled = false;
       $("intro").hidden = true;
       $("studio").hidden = false;
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        poster.animate([{ transform: "translateY(6px) scale(.98)" }, { transform: "none" }],
-          { duration: 190, easing: "ease-out" });
-      }
     }, "image/png");
   }
 
@@ -136,7 +140,7 @@ function showPosters(data, name, updated) {
   $("link").onclick = () => copyText(location.href, "Poster link copied.", "Copy this poster link");
   $("copy-caption").onclick = () => copyText([
     `${name} · 2026 Wrapped`, data.cards[index].caption, "",
-    `Find your year in table hockey → ${location.href}`, "#TableHockeyWrapped",
+    location.href, "#TableHockeyWrapped",
   ].join("\n"), "Caption copied. Paste it alongside the poster.", "Copy this caption");
   select(index);
 }
@@ -152,8 +156,9 @@ async function init() {
   });
   const selection = getUrlSelection();
   if (!selection) {
-    $("message").textContent = params.has("p1") ? "Player not found. Try another name."
-      : "Your year in table hockey, in five posters. Pick a favourite to share.";
+    $("welcome").classList.add("sr-only");
+    $("message").hidden = !params.has("p1");
+    $("message").textContent = "Player not found. Try another name.";
     $("picker").hidden = false;
     return;
   }
@@ -162,25 +167,26 @@ async function init() {
   const { name } = getPlayerById(p1);
   document.title = `${name} · 2026 Wrapped · Table Hockey H2H`;
   $("profile").href = $("career").href = profile;
-  $("profile").textContent = `${name} ↗`;
+  $("profile").querySelector("span").textContent = name;
+  $("profile").setAttribute("aria-label", `${name}, player profile`);
+  $("cover").hidden = true;
   $("welcome").textContent = name;
-  $("message").textContent = "Making your 2026 posters…";
+  $("message").textContent = "Loading 2026 results…";
   const metadata = fetchJson("data/meta.json", 4000).catch(() => null);
   const { matches } = await loadPlayerStats(p1, null, p1Ids);
   // Honour an earlier shared day poster even if the player has since built a streak.
   const data = wrappedSeason(matches, (id) => getAliasGroup(id)[0],
     (id) => getPlayerById(id)?.name, params.get("poster") === "day");
   if (!data) {
-    $("message").textContent = matches.length ? "No games recorded in 2026. Explore the full career or find another player."
+    $("message").textContent = matches.length ? "No games recorded in 2026."
       : "No results available for this player.";
     $("picker").hidden = $("career").hidden = false;
     return;
   }
   const sample = name + data.top.map((r) => r.name).join("") + "2026";
   await Promise.allSettled(posterFonts.map((font) => document.fonts.load(font, sample)));
-  const day = (await metadata)?.generated_at?.slice(0, 10);
   $("find").hidden = false;
-  showPosters(data, name, day ? `Results updated ${formatDate(day)}` : "Recorded 2026 games");
+  showPosters(data, name, metadata);
 }
 
 init().catch((error) => {

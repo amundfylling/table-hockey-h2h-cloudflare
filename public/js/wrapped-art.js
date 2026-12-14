@@ -1,242 +1,198 @@
-// Print artwork uses the same fixed ink, cream, orange and teal as the site.
-// Compose directly at export resolution. The small previews use the same drawing.
-const ink = "#0F1113", cream = "#F4F3EF", orange = "#F07A52", teal = "#4DBFA3";
-const forest = "#183A33", ice = "#DDEBE6", rust = "#D4532A";
+// Fixed print colours. Both formats share a 1080px grid and leave room for story UI.
+const ink = "#15181B", paper = "#F4F3EF", teal = "#1D6A59", red = "#D4532A";
+const mint = "#4DBFA3", orange = "#F07A52", forest = "#183A33";
 const face = '"Schibsted Grotesk", "Golos Text", sans-serif';
 const digits = '"Barlow Condensed", sans-serif';
-export const posterFonts = [`800 60px ${face}`, `600 60px ${digits}`];
+export const posterFonts = [`800 60px ${face}`, `600 60px ${face}`, `600 60px ${digits}`];
+const left = 68, right = 1012, width = right - left;
 
-function type(c, text, x, y, size, color, width, align = "left", numeric = false) {
+// Fit the type itself. Canvas fillText's maxWidth otherwise distorts long names.
+function text(c, value, x, y, size, max, color, align = "left", style = "bold") {
+  const font = style === "number" ? digits : face;
+  const weight = style === "bold" ? 800 : 600;
+  c.font = `${weight} ${size}px ${font}`;
+  const measured = c.measureText(value).width;
+  if (measured > max) {
+    size *= max / measured;
+    c.font = `${weight} ${size}px ${font}`;
+  }
   c.fillStyle = color;
-  c.font = numeric ? `600 ${size}px ${digits}` : `800 ${size}px ${face}`;
   c.textAlign = align;
-  c.textBaseline = "middle";
-  c.fillText(text, x, y, width);
+  c.fillText(value, x, y + c.measureText("H").actualBoundingBoxAscent / 2);
 }
 
-function oval(c, x, y, rx, ry, color) {
-  c.beginPath();
-  c.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
+function rule(c, y, color) {
   c.fillStyle = color;
-  c.fill();
+  c.fillRect(left, y, width, 3);
 }
 
-function star(c, x, y, r, color, points = 4, inner = .22) {
-  c.beginPath();
-  for (let i = 0; i < points * 2; i++) {
-    const angle = i * Math.PI / points;
-    const radius = i % 2 ? inner * r : r;
-    c.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
-  }
-  c.closePath();
-  c.fillStyle = color;
-  c.fill();
-}
-
-// A screen-printed puck, drawn in local coordinates with an elliptical face and knurled edge.
-function puck(c, x, y, scale, rotation, accent) {
+function frame(c, fg, bottom, index) {
   c.save();
-  c.translate(x, y);
-  c.rotate(rotation);
-  c.scale(scale, scale);
-  oval(c, 0, 73, 224, 101, cream);
-  c.fillStyle = cream;
-  c.fillRect(-224, 0, 448, 73);
-  oval(c, 0, 0, 224, 101, cream);
-  oval(c, 0, 73, 215, 92, ink);
-  c.fillStyle = ink;
-  c.fillRect(-215, 0, 430, 73);
-  for (let a = .15; a < 3.05; a += .049) {
-    const px = 214 * Math.cos(a);
-    const py = 92 * Math.sin(a);
-    c.fillStyle = a < .95 ? accent : "#4A525B";
-    c.fillRect(px, py + 11, Math.sin(a) * 4, 47);
-  }
-  oval(c, 0, 0, 216, 96, cream);
-  oval(c, 0, -2, 216, 90, ink);
-  oval(c, 0, -2, 183, 73, accent);
-  oval(c, 0, -2, 178, 69, ink);
-  c.scale(1, .55);
+  c.translate(left, 79);
   c.transform(1, 0, -.19, 1, 0, 0);
-  type(c, "H2H", 0, -1, 119, cream, 262, "center");
+  text(c, "H2H", 0, 0, 54, 127, fg);
   c.restore();
+  text(c, "Table Hockey", 211, 81, 35, 300, fg, "left", "label");
+  text(c, "2026 Wrapped", right, 81, 39, 440, fg, "right");
+  rule(c, 135, fg);
+  rule(c, bottom - 139, fg);
+  text(c, `0${index + 1} / 05`, left, bottom - 81, 34, 200, fg, "left", "label");
+  text(c, "h2h.puck.no/wrapped", right, bottom - 81, 36, 670, fg, "right", "label");
 }
 
-// Concentric speed lines have the same centre, so they stay continuous off the page.
-function sweep(c, x, y, scale, rotation, color, stripe) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(rotation);
-  c.scale(1, scale);
-  for (let i = 0; i < 12; i++) {
-    c.beginPath();
-    c.arc(0, 0, 300 + 37 * i, 0, 2 * Math.PI);
-    c.lineWidth = 35 - 2.6 * i;
-    c.strokeStyle = i < 8 ? color : stripe;
-    c.stroke();
+// Pack real games into rows. Only the last row may have unused space.
+function grid(n, y, height, aspect, paint) {
+  const columns = Math.min(n, Math.ceil(Math.sqrt(n * width / (height * aspect))));
+  const rows = Math.ceil(n / columns);
+  const dx = Math.min(width / columns, height * aspect / rows);
+  const dy = dx / aspect;
+  const x0 = (1080 - dx * columns) / 2;
+  const y0 = y + (height - dy * rows) / 2;
+  for (let i = 0; i < n; i++) {
+    paint(i, x0 + (i % columns + .5) * dx, y0 + (Math.floor(i / columns) + .5) * dy, dx, dy);
   }
-  c.restore();
 }
 
-function dots(c, x, y, color) {
-  for (let i = 0; i < 18; i++) {
-    for (let j = 0; j < 16; j++) {
-      const r = 8 - Math.hypot(i, j) * .43;
-      if (r > 0) oval(c, x + i * 19, y + j * 19, r, r, color);
+function result(c, code, x, y, size) {
+  c.fillStyle = code === "A" ? teal : code === "B" ? red : ink;
+  if (code === "A") {
+    c.beginPath();
+    c.arc(x, y, size / 2, 0, 2 * Math.PI);
+    c.fill();
+  } else {
+    const h = code === "B" ? size : size * .28;
+    c.fillRect(x - size / 2, y - h / 2, size, h);
+  }
+}
+
+function season(c, d, name, extra) {
+  const parts = name.trim().split(/\s+/);
+  const surname = parts.pop();
+  const offset = extra * .26;
+  if (parts.length) text(c, parts.join(" "), left, 234 + offset, 119, width, ink);
+  text(c, surname, left, (parts.length ? 379 : 310) + offset, 138, width, ink);
+  text(c, `${d.total} game${d.total === 1 ? "" : "s"}`, left, 525 + offset, 47, 460, ink);
+  text(c, `${d.rate} win rate`, right, 525 + offset, 47, 470, ink, "right");
+  grid(d.total, 595 + offset, 395 + extra - offset, 1, (i, x, y, dx) => {
+    result(c, d.results[i], x, y, Math.min(250, dx * .86));
+  });
+  [[d.wins, d.wins === 1 ? "Win" : "Wins", "A"],
+    [d.draws, d.draws === 1 ? "Draw" : "Draws", "D"],
+    [d.losses, d.losses === 1 ? "Loss" : "Losses", "B"]]
+    .forEach(([amount, label, code], i) => {
+      const x = left + i * 330;
+      result(c, code, x + 19, 1103 + extra, 38);
+      text(c, amount, x + 62, 1082 + extra, 101, 213, ink, "left", "number");
+      text(c, label, x + 62, 1153 + extra, 37, 219, ink, "left", "label");
+    });
+}
+
+function headline(c, number, label, color, extra) {
+  text(c, number, left - 6, 423 + extra * .32, 334, 625, color, "left", "number");
+  text(c, label, right, 510 + extra * .32, 59, 310, color, "right");
+}
+
+function goals(c, d, extra) {
+  headline(c, d.goals.toLocaleString("en-US"), d.goals === 1 ? "goal" : "goals", paper, extra);
+  const highest = Math.max(1, ...d.months);
+  const step = width / 12;
+  const base = 932 + extra;
+  d.months.forEach((n, i) => {
+    const x = left + (i + .5) * step;
+    const height = n / highest * (263 + extra * .48);
+    c.fillStyle = n === highest ? orange : paper;
+    c.fillRect(x - step * .43, base - height, step * .86, height);
+    if (n) text(c, n, x, base - height - 33, 35, step - 3, paper, "center", "number");
+    text(c, "JFMAMJJASOND"[i], x, base + 44, 34, step, paper, "center", "label");
+  });
+  text(c, `${d.average} per game`, left, 1102 + extra, 44, 447, paper);
+  text(c, `${d.high} in one game`, right, 1102 + extra, 44, 467, paper, "right");
+}
+
+function rivals(c, d, extra) {
+  text(c, "Top rivals", left, 364 + extra * .2, 120, width, paper);
+  const spacing = (708 + extra * .8) / 3;
+  d.top.forEach((r, i) => {
+    const y = 539 + extra * .2 + spacing * (i + (3 - d.top.length) / 2);
+    text(c, r.name, left, y, 67, 720, paper);
+    text(c, `${r.games} game${r.games === 1 ? "" : "s"}`, right, y, 41, 196, paper, "right", "label");
+    let x = left;
+    for (const [n, color] of [[r.wins, mint], [r.draws, paper], [r.losses, orange]]) {
+      const length = width * n / r.games;
+      c.fillStyle = color;
+      c.fillRect(x, y + 63, length, 17);
+      x += length;
     }
-  }
-}
-
-function masthead(c, color, accent, y) {
-  star(c, 87, y, 38, accent, 12, .61);
-  type(c, "TABLE HOCKEY", 141, y, 37, color, 360);
-  type(c, "2026 WRAPPED", 1016, y, 42, color, 470, "right");
-}
-
-function footer(c, color, y, n) {
-  c.fillStyle = color;
-  c.fillRect(64, y - 57, 952, 4);
-  type(c, `0${n} / 05`, 64, y, 36, color, 190);
-  type(c, "Get yours at h2h.puck.no/wrapped", 1016, y, 40, color, 763, "right");
-}
-
-function stat(c, x, y, stat, label, color, width) {
-  type(c, stat, x, y, 134, color, width, "center", true);
-  type(c, label, x, y + 101, 35, color, width, "center");
-}
-
-function cover(c, d, name, h, pad) {
-  const center = h / 2;
-  c.save();
-  c.translate(0, center + 13);
-  c.scale(1, pad ? .93 : .59);
-  sweep(c, 337, 0, .47, -.35, ink, cream);
-  c.restore();
-  puck(c, 729, center - 17, 1.19, -.35, orange);
-  star(c, 946, center - 178, 65, cream);
-  star(c, 421, center + 72, 58, cream);
-  star(c, 357, center + 113, 28, ink);
-  const words = name.toUpperCase().split(/\s+/);
-  const last = words.pop();
-  const top = 193 + pad;
-  type(c, words.join(" "), 61, top - 3, 98, ink, 951);
-  type(c, last, 53, top + (words.length ? 139 : 69), 153, ink, 966);
-  const y = h - pad - 348;
-  stat(c, 187, y, d.total, d.total === 1 ? "GAME" : "GAMES", ink, 254);
-  stat(c, 515, y, d.wins, d.wins === 1 ? "WIN" : "WINS", ink, 260);
-  stat(c, 860, y, d.rate, "WIN RATE", ink, 304);
-  type(c, `${d.draws} ${d.draws === 1 ? "draw" : "draws"}   /   ${d.losses} ${d.losses === 1 ? "loss" : "losses"}`,
-    540, y + 177, 38, ink, 942, "center");
-}
-
-function goals(c, d, mid) {
-  // The receding mesh widens toward the rim of the goal.
-  c.save();
-  c.translate(860, mid - 67);
-  c.rotate(-.25);
-  c.strokeStyle = forest;
-  c.lineWidth = 6;
-  for (let k = -12; k <= 12; k++) {
-    c.beginPath();
-    c.moveTo(k * 15, -330);
-    c.lineTo(k * 62, 460);
-    c.moveTo(-810, k * 36);
-    c.lineTo(810, k * 36);
-    c.stroke();
-  }
-  c.restore();
-  type(c, d.goals, 47, mid - 148, 463, cream, 868, "left", true);
-  type(c, d.goals === 1 ? "GOAL" : "GOALS", 59, mid + 107, 148, teal, 676);
-  puck(c, 844, mid + 151, .88, -.51, teal);
-  star(c, 944, mid - 131, 52, orange);
-  type(c, `${d.average} per game`, 65, mid + 295, 65, cream, 926);
-  type(c, `Single-game high   /   ${d.high}`, 66, mid + 383, 49, teal, 930);
-}
-
-function rivals(c, d, mid) {
-  puck(c, 267, mid - 319, .81, .31, orange);
-  puck(c, 805, mid - 333, .81, -.31, teal);
-  star(c, 546, mid - 288, 121, rust, 15, .57);
-  type(c, "VS", 546, mid - 282, 72, cream, 125, "center");
-  type(c, "MOST PLAYED", 62, mid - 63, 108, ink, 954);
-  d.top.forEach(({ name, games }, i) => {
-    const y = mid + 90 + i * 140;
-    c.fillStyle = i === 0 ? ink : forest;
-    c.fillRect(63, y - 59, 955, 118);
-    type(c, name, 88, y, 59, cream, 642);
-    type(c, `${games} ${games === 1 ? "game" : "games"}`, 988, y, 44,
-      i === 0 ? orange : ice, 222, "right");
+    text(c, `${r.wins} W     ${r.draws} D     ${r.losses} L`,
+      left, y + 127, 41, width, paper, "left", "label");
   });
 }
 
-function peak(c, d, mid, streak) {
-  c.save();
-  c.translate(540, mid - 89);
-  c.scale(1, .69);
-  star(c, 0, 0, 510, orange, 21, .69);
-  star(c, 0, 0, 421, ink, 21, .68);
-  c.restore();
-  type(c, streak ? d.streak : d.busiest, 540, mid - 121, 387, cream, 440, "center", true);
-  star(c, 867, mid + 94, 85, cream);
-  star(c, 177, mid - 226, 58, cream);
-  const dayLabel = d.busiest === 1 ? "GAME IN A DAY" : "GAMES IN A DAY";
-  type(c, streak ? "WINS IN A ROW" : dayLabel, 540, mid + 330,
-    114, ink, 960, "center");
-  type(c, streak ? "Longest streak of 2026" : d.date, 540, mid + 435, 48, ink, 942, "center");
+function peak(c, d, extra, streak) {
+  const n = d.scores.length;
+  headline(c, n, streak ? "wins in a row" : n === 1 ? "game" : "games", ink, extra);
+  // Individual scores are only useful while they can still be read at phone size.
+  const showScores = n <= 40;
+  grid(n, 625 + extra * .35, 387 + extra * .65, showScores ? 1.8 : 1, (i, x, y, dx, dy) => {
+    if (showScores) {
+      text(c, d.scores[i], x, y, Math.min(136, dy * .85), dx * .83, ink, "center", "number");
+    } else {
+      c.fillStyle = ink;
+      c.fillRect(x - dx * .39, y - dy * .39, dx * .78, dy * .78);
+    }
+  });
+  text(c, streak ? "Longest streak" : "Busiest day", left, 1102 + extra, 45, 400, ink);
+  text(c, d.span, right, 1102 + extra, 43, 520, ink, "right", "label");
 }
 
-function opponents(c, d, mid) {
-  c.save();
-  c.translate(540, mid - 82);
-  c.rotate(-.36);
-  for (let k = -4; k <= 4; k++) {
-    const y = k * 70;
+function opponents(c, d, extra) {
+  headline(c, d.opponents, d.opponents === 1 ? "opponent" : "opponents", ink, extra);
+  grid(d.opponents, 626 + extra * .35, 332 + extra * .65, 1, (i, x, y, size) => {
+    const r = Math.min(130, size * .42);
     c.beginPath();
-    c.ellipse(0, 0, Math.abs(y) + 40, 320, 0, 0, 2 * Math.PI);
-    c.moveTo(-Math.sqrt(320 ** 2 - y ** 2), y);
-    c.lineTo(Math.sqrt(320 ** 2 - y ** 2), y);
-    c.strokeStyle = teal;
-    c.lineWidth = 4;
+    c.arc(x, y, r, 0, 2 * Math.PI);
+    c.fillStyle = ink;
+    c.fill();
+    if (i < d.opponents - d.rematches) {
+      c.beginPath();
+      c.arc(x, y, r * .68, 0, 2 * Math.PI);
+      c.fillStyle = mint;
+      c.fill();
+    }
+  });
+  for (const [i, label] of ["Played once", "Played twice or more"].entries()) {
+    const x = i === 0 ? left : 497;
+    c.beginPath();
+    c.arc(x + 18, 1060 + extra, 15, 0, 2 * Math.PI);
+    c.lineWidth = 6;
+    c.strokeStyle = ink;
     c.stroke();
+    if (i) c.fill();
+    text(c, i ? d.rematches : d.opponents - d.rematches, x + 58,
+      1058 + extra, 101, 350, ink, "left", "number");
+    text(c, label, x + 58, 1140 + extra, 40, 454, ink, "left", "label");
   }
-  c.restore();
-  sweep(c, 540, mid - 82, .28, -.36, orange, orange);
-  oval(c, 540, mid - 82, 270, 203, forest);
-  type(c, d.opponents, 540, mid - 108, 373, cream, 448, "center", true);
-  star(c, 873, mid - 300, 73, cream);
-  type(c, d.opponents === 1 ? "OPPONENT" : "OPPONENTS", 540, mid + 317, 125, cream, 959, "center");
-  type(c, `${d.events} tournament${d.events === 1 ? "" : "s"}   /   ${d.days} playing day${d.days === 1 ? "" : "s"}`,
-    540, mid + 423, 47, ice, 942, "center");
 }
 
-export function drawPoster(canvas, data, name, index, story, width = 1080) {
+export function drawPoster(canvas, data, name, index, story, resolution = 1080) {
   const h = story ? 1920 : 1350;
-  canvas.width = width;
-  canvas.height = Math.round(width * h / 1080);
+  canvas.width = resolution;
+  canvas.height = Math.round(resolution * h / 1080);
   const c = canvas.getContext("2d");
-  c.scale(width / 1080, width / 1080);
+  c.scale(resolution / 1080, resolution / 1080);
   const { id } = data.cards[index];
-  const pad = story ? 146 : 0;
-  const mid = h / 2 + 43;
-  const bg = [orange, ink, ice, teal, forest][index];
-  const fg = [ink, cream, ink, ink, cream][index];
+  const bg = [paper, ink, forest, orange, mint][index];
+  const fg = [ink, paper, paper, ink, ink][index];
   c.fillStyle = bg;
   c.fillRect(0, 0, 1080, h);
-  c.save();
-  c.globalAlpha = .13;
-  dots(c, 0, 0, fg);
-  c.translate(1080, h);
-  c.rotate(Math.PI);
-  dots(c, 0, 0, fg);
-  c.restore();
-  if (id === "season") cover(c, data, name, h, pad);
-  else {
-    if (id === "goals") goals(c, data, mid);
-    if (id === "rivals") rivals(c, data, mid);
-    if (id === "streak" || id === "day") peak(c, data, mid, id === "streak");
-    if (id === "opponents") opponents(c, data, mid);
-    type(c, name.toUpperCase(), 540, 202 + pad, 89, fg, 952, "center");
-  }
-  masthead(c, fg, index === 0 ? ink : orange, 83 + pad);
-  footer(c, fg, h - 77 - pad, index + 1);
+  const inset = story ? 188 : 0;
+  const extra = h - inset * 2 - 1350;
+  c.translate(0, inset);
+  frame(c, fg, 1350 + extra, index);
+  if (id === "season") return season(c, data, name, extra);
+  text(c, name, left, 215, 58, width, fg);
+  if (id === "goals") goals(c, data, extra);
+  if (id === "rivals") rivals(c, data, extra);
+  if (id === "day" || id === "streak") peak(c, data, extra, id === "streak");
+  if (id === "opponents") opponents(c, data, extra);
 }
