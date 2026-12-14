@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>2026 Wrapped · Table Hockey H2H</title>
+  <meta name="description" content="Play your 2026 table hockey recap in five chapters. Share your goals, streaks and biggest rivals as a post or story." />
+  <meta name="theme-color" content="#0F1113" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Table Hockey H2H" />
+  <meta property="og:title" content="2026 Wrapped · Table Hockey H2H" />
+  <meta property="og:description" content="Watch your season in five chapters and share your favourite poster." />
+  <meta property="og:url" content="https://h2h.puck.no/wrapped" />
+  <meta property="og:image" content="https://h2h.puck.no/wrapped-2026.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="https://h2h.puck.no/wrapped" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css?v=20261214-story" />
+  <link rel="stylesheet" href="wrapped.css?v=3" />
+  <link rel="modulepreload" href="js/constants.js" />
+  <link rel="modulepreload" href="js/data.js" />
+  <link rel="modulepreload" href="js/dom.js" />
+  <link rel="modulepreload" href="js/insights.js" />
+  <link rel="modulepreload" href="js/page-title.js" />
+  <link rel="modulepreload" href="js/players.js" />
+  <link rel="modulepreload" href="js/state.js" />
+  <link rel="modulepreload" href="js/typeahead.js" />
+  <link rel="modulepreload" href="js/url-state.js" />
+  <link rel="modulepreload" href="js/utils.js" />
+  <link rel="modulepreload" href="js/wrapped-art.js" />
+  <link rel="modulepreload" href="js/wrapped-motion.js" />
+  <link rel="modulepreload" href="js/wrapped-story.js" />
+  <link rel="modulepreload" href="js/wrapped.js" />
+</head>
+<body data-theme="dark" class="wrapped">
+  <header>
+    <a href="./?home" class="brand-home"><img src="nbhf-logo.png" width="21" height="32" alt="" />Table Hockey H2H</a>
+    <a href="wrapped" id="find" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      Find your Wrapped
+    </a>
+  </header>
+  <main>
+    <section id="intro">
+      <img id="cover" src="wrapped-2026.jpg" width="1200" height="630" alt="" />
+      <h1 id="welcome">2026 Wrapped</h1>
+      <p id="message" role="status">Loading players…</p>
+      <div id="picker" class="player-field" hidden>
+        <label for="player-a">Find your Wrapped</label>
+        <input type="text" id="player-a" autocomplete="off" placeholder="Search players"
+          role="combobox" aria-haspopup="listbox" aria-expanded="false" />
+        <div id="player-a-list" class="typeahead" role="listbox" aria-label="Player suggestions"></div>
+        <span id="search-feedback" class="sr-only" role="status"></span>
+      </div>
+      <a id="career" hidden>View player profile →</a>
+    </section>
+    <section id="recap" aria-label="2026 Wrapped" hidden>
+      <div id="segments" role="group" aria-label="Jump to chapter" hidden></div>
+      <div class="recap-head">
+        <a href="./?home" class="recap-brand"><b>H2H</b> Table Hockey</a>
+        <a href="wrapped" id="recap-find">Find your Wrapped</a>
+        <div id="playback" hidden>
+          <button id="pause" type="button" aria-label="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" stroke="none" d="M5 4h5v16H5zM14 4h5v16h-5z"/>
+            </svg>
+          </button>
+          <button id="exit" type="button" aria-label="Close story and view posters">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="scene">
+        <canvas id="art" aria-hidden="true"></canvas>
+        <div id="narrative">
+          <div id="chapter-label"></div>
+          <h1 id="headline"></h1>
+          <p id="finding"></p>
+          <div id="launch">
+            <button type="button" id="start">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4v16l14-8z"/></svg>
+              Play Wrapped
+            </button>
+            <button type="button" id="skip">View posters</button>
+          </div>
+        </div>
+      </div>
+      <div id="transport" hidden>
+        <button type="button" id="back" aria-label="Previous chapter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4l7-7M4 12l7 7"/></svg>
+        </button>
+        <button type="button" id="get-poster">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+          Share this poster
+        </button>
+        <button type="button" id="forward" aria-label="Next chapter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16l-7-7M20 12l-7 7"/></svg>
+        </button>
+      </div>
+      <span class="sr-only" id="announcement" role="status" aria-atomic="true"></span>
+    </section>
+    <section id="studio" aria-labelledby="title" hidden>
+      <div id="viewer">
+        <button type="button" id="prev" aria-label="Previous poster">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <img id="poster" alt="" draggable="false" />
+        <button type="button" id="next" aria-label="Next poster">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div id="controls">
+        <div class="identity">
+          <h1 id="title">2026 Wrapped</h1>
+          <a id="profile"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        </div>
+        <button type="button" id="watch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4v16l14-8z"/></svg>
+          <span>Play Wrapped</span>
+        </button>
+        <div id="posters" role="group" aria-label="Choose poster"></div>
+        <p id="caption" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+        <div class="formats" role="group" aria-label="Image format">
+          <button type="button" id="post" aria-pressed="true"><i></i>Post <span>4:5</span></button>
+          <button type="button" id="story" aria-pressed="false"><i></i>Story <span>9:16</span></button>
+        </div>
+        <div id="actions">
+          <button type="button" id="share" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+            Share poster
+          </button>
+          <a id="save" download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg>
+            <span>Save poster</span>
+          </a>
+        </div>
+        <div class="copies">
+          <button type="button" id="copy" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>
+            Copy image
+          </button>
+          <button type="button" id="link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M7 11l-2 2a4.24 4.24 0 006 6l3-3M17 13l2-2a4.24 4.24 0 00-6-6l-3 3"/></svg>
+            Copy link
+          </button>
+          <button type="button" id="copy-caption">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            Copy caption
+          </button>
+        </div>
+        <p id="note" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/wrapped-page.js"></script>
+</body>
+</html>

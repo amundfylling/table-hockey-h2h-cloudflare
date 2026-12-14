@@ -54,6 +54,7 @@ function views(data) {
   const { top, leader, tournament, latestTournament } = data;
   return [
     { name: "home", path: "./", texts: [top.p1.name, top.p2.name] },
+    { name: "wrapped", path: "./wrapped.html", texts: ["Find your Wrapped"] },
     {
       name: "player",
       path: `./?p1=${top.p1.id}`,
@@ -137,6 +138,27 @@ async function checkView(context, base, view) {
     if (view.title) {
       const title = await page.title();
       if (!title.includes(view.title)) problems.push(`title "${title}" lacks "${view.title}"`);
+    }
+    if (view.name === "wrapped") {
+      await page.locator("#player-a").fill("Rainers Kalniņš");
+      await page.locator("#player-a-list [data-id='9763']").first().click({ timeout: 5000 });
+      await page.locator("#start").click({ timeout: 5000 });
+      await page.locator("#pause").click();
+      await page.locator("#forward").click();
+      if (!await page.locator('[data-recap="goals"] #segments button[aria-current="step"]').count()) {
+        problems.push("Wrapped did not advance to the goals chapter");
+      }
+      await page.locator("#get-poster").click();
+      await page.locator('#save[download$="-goals-post.png"]').waitFor({ timeout: 5000 });
+      await page.locator("#story").click();
+      await page.locator('#save[download$="-goals-story.png"]').waitFor({ timeout: 5000 });
+      await page.locator("#poster").evaluate((img) => img.decode());
+      const size = await page.locator("#poster").evaluate((img) => [img.naturalWidth, img.naturalHeight]);
+      if (size.join("x") !== "1080x1920") problems.push("wrong story size");
+      await page.reload({ waitUntil: "networkidle" });
+      if (!await page.locator('#save[download$="-goals-story.png"]').count()) {
+        problems.push("shared link lost the chosen Wrapped poster");
+      }
     }
     if (view.name === "matchup" || view.name === "player") {
       const destination = view.name === "matchup" ? "games" : "opponents";

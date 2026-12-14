@@ -363,6 +363,7 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
     closeList();
     if (player.isCareer) return options.onViewPlayer();
     if (player.careerOnly) return requestView({ p1: player.id, p1Ids: player.ids });
+    if (options.onPick) return options.onPick(player);
     setInputPlayer(inputEl, player);
     if (isPlayerB) options.onCompare?.();
     else options.onPlayerSelect?.(player);
@@ -382,6 +383,12 @@ export function setupTypeahead(inputEl, listEl, options = {}) {
   debouncedUpdate = debounce(updateList, 150);
 
   inputEl.addEventListener("input", () => {
+    // A standalone picker doesn't control the matchup form.
+    if (options.onPick) {
+      closeList();
+      debouncedUpdate();
+      return;
+    }
     inputEl.dataset.playerId = "";
     inputEl.dataset.playerIds = "";
     inputEl.dataset.playerName = "";

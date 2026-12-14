@@ -10,6 +10,8 @@
     "/katex/*",
     "/guide/*",
     "/styles.css",
+    "/wrapped.css",
+    "/wrapped-2026.jpg",
     "/aliases.json",
     "/manifest.webmanifest",
     "/robots.txt",

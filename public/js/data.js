@@ -9,6 +9,7 @@ import {
 } from "./utils.js";
 import {
   normalizePlayerRecord,
+  normalizeAliasIds,
   getEffectiveAliasGroup,
   getAliasGroup,
   getPlayerById,
@@ -51,6 +52,53 @@ export async function fetchJson(url, timeoutMs = 20000, externalSignal = null) {
     clearTimeout(timeout);
     externalSignal?.removeEventListener("abort", abortFromCaller);
   }
+}
+
+export async function loadPlayerIndex() {
+  // Both files are needed; fetch them side by side rather than one after the other.
+  const aliasesRequest = fetchJson("aliases.json");
+  aliasesRequest.catch(() => {});
+  const payload = await fetchJson("data/players.json");
+  if (!Array.isArray(payload)) {
+    throw new Error("Player index is missing or invalid.");
+  }
+  state.playersById.clear();
+  state.aliasMap.clear();
+  state.players = payload
+    .map(normalizePlayerRecord)
+    .filter((player) => Number.isInteger(Number(player?.id))
+      && Number(player.id) > 0
+      && player.name
+      && player.name.trim())
+    .map((player) => ({ ...player, id: Number(player.id) }));
+  state.players.forEach((player) => state.playersById.set(player.id, player));
+  const aliasesPayload = (await aliasesRequest)
+    || (await fetchJson("data/aliases.json"));
+  if (!aliasesPayload) {
+    throw new Error("Alias index is missing or unavailable.");
+  }
+  const groups = Array.isArray(aliasesPayload)
+    ? aliasesPayload
+    : Array.isArray(aliasesPayload.groups)
+      ? aliasesPayload.groups
+      : null;
+  if (!groups) {
+    throw new Error("Alias index is malformed.");
+  }
+  groups.forEach((group) => {
+    const ids = Array.isArray(group)
+      ? group
+      : group && Array.isArray(group.ids) ? group.ids : [];
+    const normalized = normalizeAliasIds(ids).filter((id) => state.playersById.has(id));
+    if (normalized.length < 2) return;
+    if (normalized.some((id) => state.aliasMap.has(id))) {
+      console.warn("Skipping overlapping alias group:", normalized.join(","));
+      return;
+    }
+    normalized.forEach((id) => {
+      state.aliasMap.set(id, normalized);
+    });
+  });
 }
 
 export async function fetchPlayerPayload(playerId, signal = null) {

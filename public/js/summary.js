@@ -4,6 +4,7 @@ import {
   enrichPlayerRecord,
   formatWorldRank,
   getAliasGroup,
+  getSelectionIds,
 } from "./players.js";
 import {
   computeSeriesSummary,
@@ -382,6 +383,12 @@ function createPlayerHero() {
     type: "button",
     onclick: () => requestView({ action: "compare-with" }),
   }, icon(ICONS.swap), "Compare with…");
+  const ids = getSelectionIds(elements.playerA);
+  const group = ids.length > 1 ? `&p1g=${ids.join(",")}` : "";
+  const wrapped = el("a", {
+    class: "btn wrapped-link",
+    href: `wrapped?p1=${player.id}${group}`,
+  }, icon(["M12 2v20M2 12h20M5 5l14 14M19 5L5 19"]), "2026 Wrapped");
 
   return el("div", { class: "player-hero" },
     crumbs([{ label: "Players", nav: "players" }, { label: player.name }]),
@@ -389,7 +396,7 @@ function createPlayerHero() {
       el("div", {},
         el("p", { class: "p-name" }, player.name),
         meta ? el("p", { class: "p-meta" }, meta) : null),
-      el("div", { class: "actions" }, compare)));
+      el("div", { class: "actions" }, compare, wrapped)));
 }
 
 function createPlayerStats(items, summary) {

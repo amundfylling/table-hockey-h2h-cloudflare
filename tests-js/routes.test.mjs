@@ -37,6 +37,7 @@ test("pages and legacy share links still reach the Functions", () => {
     "/tournament",
     "/tournaments",
     "/leaderboard",
+    "/wrapped",
     "/ratings",
     "/changelog",
     "/guide",
@@ -57,6 +58,8 @@ test("scripts, fonts, styles and data files skip the Functions", () => {
     "/katex/katex.min.css",
     "/guide/matchup-light-phone.webp",
     "/styles.css",
+    "/wrapped.css",
+    "/wrapped-2026.jpg",
     "/aliases.json",
   ];
   for (const path of paths) {
