@@ -142,7 +142,14 @@ async function checkView(context, base, view) {
     if (view.name === "wrapped") {
       await page.locator("#player-a").fill("Rainers Kalniņš");
       await page.locator("#player-a-list [data-id='9763']").first().click({ timeout: 5000 });
-      await page.locator("#posters button").nth(1).click({ timeout: 5000 });
+      await page.locator("#start").click({ timeout: 5000 });
+      await page.locator("#pause").click();
+      await page.locator("#forward").click();
+      if (!await page.locator('[data-recap="goals"] #segments button[aria-current="step"]').count()) {
+        problems.push("Wrapped did not advance to the goals chapter");
+      }
+      await page.locator("#get-poster").click();
+      await page.locator('#save[download$="-goals-post.png"]').waitFor({ timeout: 5000 });
       await page.locator("#story").click();
       await page.locator('#save[download$="-goals-story.png"]').waitFor({ timeout: 5000 });
       await page.locator("#poster").evaluate((img) => img.decode());

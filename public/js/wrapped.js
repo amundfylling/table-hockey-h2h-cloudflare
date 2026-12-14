@@ -77,6 +77,7 @@ export function wrappedSeason(matches, primary = (id) => id, nameOf, keepPeakDay
   return {
     total, wins, draws, losses, rate, goals, average, high, top, streak, busiest, months,
     events, days: days.size, opponents: rivals.length, rematches, cards, span,
+    peakGoals: peak.reduce((total, game) => total + game.goals_a, 0),
     scores: peak.map((g) => `${g.goals_a}–${g.goals_b}`),
     results: games.map((g) => g.result),
   };

@@ -45,6 +45,8 @@ function pickViews() {
     ["player", `./?p1=${p1}`],
     ["wrapped search", "./wrapped.html"],
     ["wrapped", `./wrapped.html?p1=${p1}`],
+    ["wrapped story", `./wrapped.html?p1=${p1}`],
+    ["wrapped posters", `./wrapped.html?p1=${p1}&poster=season`],
     ["matchup", `./?p1=${p1}&p2=${p2}`],
     ["tournament", `./tournament.html?id=${tournament}`],
     ["ratings", "./ratings.html"],
@@ -79,6 +81,10 @@ async function main() {
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });
+        if (name === "wrapped story") {
+          await page.locator("#start").click({ timeout: 5000 });
+          await page.locator("#pause").click();
+        }
         // Open folded sections so their content is checked too.
         await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
         await page.addScriptTag({ path: AXE_PATH });

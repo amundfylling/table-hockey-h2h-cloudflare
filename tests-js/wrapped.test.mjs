@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { onRequest } from "../functions/wrapped.js";
+import { chapters } from "../public/js/wrapped-story.js";
 
 globalThis.document = {
   getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
@@ -33,6 +34,22 @@ test("Wrapped only counts 2026, orders streaks, and combines opponents' alias re
   assert.deepEqual([data.days, data.events, data.opponents], [5, 2, 3]);
   assert.deepEqual(data.top.map((r) => r.name), ["Jo", "Player 9", "Player 10"]);
   assert.equal(data.top[0].games, 3);
+  const pages = chapters(data);
+  assert.deepEqual(pages.map((page) => page.poster), [0, 1, 4, 2, 3]);
+  assert.match(pages[2].finding, /3 times/);
+  assert.equal(pages[3].title, "Jo");
+  assert.match(pages[3].finding, /2 wins ahead/);
+  assert.match(pages[4].finding, /10 goals/);
+});
+
+test("a single scoreless game still tells a story without assuming a rematch or a streak", () => {
+  const pages = chapters(wrappedSeason([game(1, 3, 0, 0)]));
+  assert.equal(pages[0].title, "1 game");
+  assert.equal(pages[1].title, "0 goals");
+  assert.equal(pages[2].title, "1 opponent");
+  assert.match(pages[3].finding, /drew/);
+  assert.equal(pages[4].id, "day");
+  assert.equal(pages[4].finding, "1 Jan 2026");
 });
 
 test("short seasons get five posters, including a peak playing date instead of a zero streak", () => {

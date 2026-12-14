@@ -5,16 +5,17 @@ import { getUrlSelection } from "./url-state.js";
 import { formatDate } from "./utils.js";
 import { wrappedSeason } from "./wrapped.js";
 import { drawPoster, posterFonts } from "./wrapped-art.js";
+import { setupStory } from "./wrapped-story.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 
-function showPosters(data, name, metadata) {
+function setupPosters(data, name, metadata) {
   const buttons = [];
   const formats = ["post", "story"];
   const canvas = document.createElement("canvas");
   const poster = $("poster");
-  let index = Math.max(0, data.cards.findIndex((card) => card.id === params.get("poster")));
+  let index = 0;
   let story = params.get("format") === "story";
   let file, imageUrl, generation = 0;
   const canCopy = navigator.clipboard?.write && window.ClipboardItem;
@@ -47,16 +48,11 @@ function showPosters(data, name, metadata) {
     note();
     drawPoster(canvas, data, name, index, story);
     canvas.toBlob((blob) => {
-      if (token !== generation) return;
+      if (token !== generation || !$("recap").hidden) return;
       if (!blob) {
-        if (!imageUrl) {
-          $("message").textContent = "Could not create the image. Refresh the page to try again.";
-          $("picker").hidden = false;
-        } else {
-          poster.removeAttribute("src");
-          poster.alt = card.caption;
-          note("Could not create the image. Try another format.");
-        }
+        poster.removeAttribute("src");
+        poster.alt = card.caption;
+        note("Could not create the image. Try another format.");
         return;
       }
       const base = name.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-");
@@ -95,7 +91,7 @@ function showPosters(data, name, metadata) {
   $("prev").onclick = () => select(index - 1);
   $("next").onclick = () => select(index + 1);
   document.addEventListener("keydown", (event) => {
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if ($("studio").hidden || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key === "ArrowLeft") select(index - 1);
     if (event.key === "ArrowRight") select(index + 1);
   });
@@ -142,7 +138,7 @@ function showPosters(data, name, metadata) {
     `${name} · 2026 Wrapped`, data.cards[index].caption, "",
     location.href, "#TableHockeyWrapped",
   ].join("\n"), "Caption copied. Paste it alongside the poster.", "Copy this caption");
-  select(index);
+  return select;
 }
 
 async function init() {
@@ -186,7 +182,9 @@ async function init() {
   const sample = name + data.top.map((r) => r.name).join("") + "2026";
   await Promise.allSettled(posterFonts.map((font) => document.fonts.load(font, sample)));
   $("find").hidden = false;
-  showPosters(data, name, metadata);
+  const select = setupPosters(data, name, metadata);
+  const initial = data.cards.findIndex((card) => card.id === params.get("poster"));
+  setupStory(data, name, select, initial);
 }
 
 init().catch((error) => {
