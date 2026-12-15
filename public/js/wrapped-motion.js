@@ -85,13 +85,22 @@ function goals(c, d, t) {
 
 function opponents(c, d, t) {
   // One dot per opponent. The players met more than once form the solid centre.
-  for (let i = 0; i < d.opponents; i++) {
-    const f = i / d.opponents;
-    const size = Math.min(124, 330 / Math.sqrt(d.opponents)) * ease((t - f * 1.4) / .55);
+  // Sunflower layout: the half-step offset keeps the first dots from bunching
+  // up in the middle, and the size cap keeps small counts from touching.
+  const n = d.opponents, spin = .85 * (1 - ease(t / 2));
+  const spread = 490 * (1 - .55 / Math.sqrt(n));
+  const at = (i) => {
+    const r = spread * Math.sqrt((i + .5) / (n + .5)), angle = i * 2.3999632297 + spin;
+    return [500 + r * Math.cos(angle), 500 + r * Math.sin(angle)];
+  };
+  const [x0, y0] = at(0), [x3, y3] = at(3);
+  const gap = n > 3 ? .46 * Math.hypot(x3 - x0, y3 - y0) : Infinity;
+  const base = Math.min(124, 330 / Math.sqrt(n), gap);
+  for (let i = 0; i < n; i++) {
+    const f = i / n;
+    const size = base * ease((t - f * 1.4) / .55);
     if (!size) continue;
-    const angle = i * 2.3999632297 + .85 * (1 - ease(t / 2));
-    const r = 490 * Math.sqrt(f) * (1 - .55 / Math.sqrt(d.opponents));
-    const x = 500 + r * Math.cos(angle), y = 500 + r * Math.sin(angle);
+    const [x, y] = at(i);
     disc(c, x, y, size, ink);
     // Fill in repeat opponents as the second line appears.
     const fill = i < d.rematches ? ease((t - 1.2 - f * .6) / .4) : 0;
