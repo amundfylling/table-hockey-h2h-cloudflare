@@ -2,13 +2,21 @@
 # AI crawlers may read player pages, but not every pair of players: the matchup
 # space is millions of URLs and each one runs a Pages Function.
 User-agent: GPTBot
+User-agent: ClaudeBot
 User-agent: meta-externalagent
 User-agent: meta-webindexer
 User-agent: GoogleOther
 User-agent: DataForSeoBot
 User-agent: SemrushBot
+User-agent: YandexBot
 Disallow: /*p2=
 Allow: /
+
+# Brand-monitoring and backlink crawlers bring no visitors; every page they fetch
+# runs a Pages Function (AwarioBot alone made ~15k calls a day in Dec 2026).
+User-agent: AwarioBot
+User-agent: MJ12bot
+Disallow: /
 
 User-agent: *
 Allow: /
