@@ -61,8 +61,12 @@ export function tournamentDescription(data) {
   const when = formatDateRange(data.date, data.end_date);
   const where = [data.city, data.country].filter(Boolean).join(", ");
   const playerName = (id) => decodeHtmlEntities(data.players?.[String(id)] || "");
-  const champion = data.champion ? playerName(data.champion) : "";
-  const runnerUp = data.runner_up ? playerName(data.runner_up) : "";
+  const teamName = (id) => decodeHtmlEntities(data.teams?.[String(id)]?.name || "");
+  // A team event is won by a team, not by its best player.
+  const champion = data.team_champion != null ? teamName(data.team_champion)
+    : data.champion ? playerName(data.champion) : "";
+  const runnerUp = data.team_runner_up != null ? teamName(data.team_runner_up)
+    : data.runner_up ? playerName(data.runner_up) : "";
   const parts = [[name, when, where].filter(Boolean).join(", ") + "."];
   if (champion) parts.push(runnerUp ? `Won by ${champion} ahead of ${runnerUp}.` : `Won by ${champion}.`);
   else if (data.part_of?.name) parts.push(`Part of ${decodeHtmlEntities(data.part_of.name)}.`);

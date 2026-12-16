@@ -147,6 +147,74 @@ class MainPlayoffTest(unittest.TestCase):
         self.assertEqual(payload["brackets"][1]["champion"], 3)
 
 
+def _team_match(match_id, team1, team2, games, stage=1, stage_name="Round-Robin", seq=1):
+    """One team match: games are (player on team 1, player on team 2, goals 1, goals 2)."""
+    rows = []
+    for p1, p2, g1, g2 in games:
+        row = _game(p1, p2, g1, g2, stage=stage, stage_name=stage_name, seq=seq)
+        row.update(stage_type="round-robin", team_match_id=match_id, team1_id=team1,
+                   team2_id=team2, team1_name=f"Team {chr(64 + team1)}",
+                   team2_name=f"Team {chr(64 + team2)}")
+        rows.append(row)
+    return rows
+
+
+class TeamEventTest(unittest.TestCase):
+    """Team A (players 1, 2), B (3, 4) and C (5, 6). C loses both its team matches, and A
+    beats B in the final."""
+
+    def _event(self, final_games):
+        games = (
+            _team_match(1, 1, 2, [(1, 3, 2, 1), (2, 4, 1, 3), (1, 4, 2, 2)])  # A–B 1–1
+            + _team_match(2, 3, 1, [(5, 1, 5, 0), (6, 2, 0, 1), (5, 2, 0, 4), (6, 1, 0, 2)])  # A 3–1
+            + _team_match(3, 2, 3, [(3, 5, 0, 6), (4, 6, 3, 0), (3, 6, 2, 1)])  # B–C 2–1
+            + _team_match(4, 1, 2, final_games, stage=2, stage_name="Playoff", seq=2)
+        )
+        return payload_from_frame(7, pd.DataFrame(games), {}, set())
+
+    def test_the_team_that_won_the_final_wins_not_the_best_player(self):
+        payload = self._event([(1, 3, 3, 1), (2, 4, 2, 1), (1, 4, 0, 1)])
+        self.assertEqual((payload["champion"], payload["runner_up"]), (None, None))
+        self.assertEqual((payload["team_champion"], payload["team_runner_up"]), (1, 2))
+        self.assertEqual(payload["teams"]["1"], {"name": "Team A", "players": [1, 2]})
+        self.assertEqual(payload["teams"]["3"]["players"], [6, 5])  # most games first
+        table = payload["team_round_robin"][0]["groups"][0]
+        # A beat C 3–1 in games and drew B: 3 points; B drew A and beat C: 3 points, but A
+        # won more games overall.
+        self.assertEqual([(row["id"], row["pts"]) for row in table], [(1, 3), (2, 3), (3, 0)])
+        self.assertEqual(table[0]["gf"], 4)
+        final = payload["team_brackets"][0]["rounds"][0]["series"][0]
+        self.assertEqual(final[:4], [1, 2, 1, 0])
+        self.assertEqual(final[4], [[2, 1, 0]])
+
+    def test_a_level_final_names_no_champion(self):
+        payload = self._event([(1, 3, 3, 1), (2, 4, 1, 2)])
+        self.assertIsNone(payload["team_champion"])
+
+    def test_fragment_of_a_team_event_names_no_team(self):
+        pages = {}
+        games = [dict(g, tournament_id=tid) for tid in (70, 71) for g in (
+            _team_match(1, 1, 2, [(1, 3, 2, 1), (2, 4, 3, 0)], stage_name="Playoff", seq=2))]
+        build_tournament_files(
+            pd.DataFrame(games), {}, set(), {},
+            lambda path, payload: pages.update(payload), Path("t"), merged_into={70: (71, 20)},
+        )
+        self.assertEqual(pages["71"]["team_champion"], 1)
+        self.assertIsNone(pages["70"]["team_champion"])
+        self.assertIsNone(pages["70"]["team_brackets"][0]["champion"])
+
+    def test_team_event_without_teams_names_no_champion(self):
+        pages = {}
+        games = [dict(g, tournament_id=70) for g in _bo1_bracket()]
+        build_tournament_files(
+            pd.DataFrame(games), {}, set(), {},
+            lambda path, payload: pages.update(payload), Path("t"), team_ids=[70],
+        )
+        self.assertTrue(pages["70"]["team_event"])
+        self.assertIsNone(pages["70"]["champion"])
+        self.assertNotIn("teams", pages["70"])
+
+
 class IthfTest(unittest.TestCase):
     def _payload(self):
         return {

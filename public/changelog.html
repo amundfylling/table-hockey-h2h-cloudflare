@@ -20,7 +20,7 @@
   <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
-  <link rel="stylesheet" href="styles.css?v=20261212-record" />
+  <link rel="stylesheet" href="styles.css?v=20261216-teams" />
   <!-- Every module the page script imports, so the browser fetches them at once instead of
        one import level at a time. tests-js/routes.test.mjs checks this list. -->
   <link rel="modulepreload" href="js/chrome.js" />
@@ -117,6 +117,23 @@
       <p id="change-filter-status" class="sr-only" aria-live="polite"></p>
 
       <ol class="releases">
+        <li class="release" id="v6.3">
+          <div class="release-tag">
+            <span class="release-version">6.3</span>
+            <time class="release-date" datetime="2026-12-16">16 Dec 2026</time>
+          </div>
+          <div class="release-body">
+            <h2>Team events crown a team</h2>
+            <ul class="changes">
+              <li class="change" data-type="new"><span class="change-type">New</span>
+                <span class="change-text">Team tournament pages show team standings and the team
+                  playoff, with each team's players.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">The champion of a team tournament is now the winning
+                  team, not the player with the most wins.</span></li>
+            </ul>
+          </div>
+        </li>
         <li class="release" id="v6.2">
           <div class="release-tag">
             <span class="release-version">6.2</span>

@@ -1441,6 +1441,11 @@ def read_matches_parquet(matches_path: Path) -> pd.DataFrame:
             "TournamentID": "tournament_id",
             "StageSequence": "stage_sequence",
             "MatchID": "source_match_id",
+            "TeamMatchID": "team_match_id",
+            "Team1ID": "team1_id",
+            "Team2ID": "team2_id",
+            "Team1": "team1_name",
+            "Team2": "team2_name",
         }
     )
     return process_matches_df(matches, keep_walkovers=True)
@@ -3087,6 +3092,7 @@ def main() -> int:
             for player in players
             if player.get("ranking_id") is not None
         },
+        team_ids=team_ids,
     )
     print(f"Wrote {len(tournament_index)} tournament files.")
     tournament_list = tournament_pages.build_tournament_list(

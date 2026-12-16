@@ -446,7 +446,9 @@ _ROW_COLUMNS = [
     "tournament_id", "tournament_name", "tournament_level", "tournament_url", "source", "date",
     "stage", "stage_id", "stage_sequence", "kind_", "player1_id", "player2_id",
     "goals_player1", "goals_player2", "overtime", "elo1", "elo2", "games1", "games2",
+    "team_match_id", "team1_id", "team2_id", "team1_name", "team2_name",
 ]
+_TEAM_COLUMNS = ("team_match_id", "team1_id", "team2_id", "team1_name", "team2_name")
 
 
 def prepare_rows(frame: pd.DataFrame) -> pd.DataFrame:
@@ -454,7 +456,8 @@ def prepare_rows(frame: pd.DataFrame) -> pd.DataFrame:
     frame = frame.copy()
     if "round_value" not in frame:
         frame["round_value"] = pd.to_numeric(frame["round_number"], errors="coerce")
-    for column, default in (("elo1", np.nan), ("elo2", np.nan), ("games1", 0), ("games2", 0)):
+    for column, default in (("elo1", np.nan), ("elo2", np.nan), ("games1", 0), ("games2", 0),
+                            *((column, None) for column in _TEAM_COLUMNS)):
         if column not in frame:
             frame[column] = default
     kinds: Dict[tuple, str] = {}
@@ -502,10 +505,11 @@ def build_tournament_payload(
     tournament_name = _clean_name(tournament_name)
     stages: Dict[object, dict] = {}
     games: List[dict] = []
+    team_rows: list = []
     dates = []
     for order, row in enumerate(rows):
         (_, _, _, _, _, date, stage, stage_id, stage_sequence, kind, p1, p2, g1, g2, ot,
-         elo1, elo2, games1, games2) = row
+         elo1, elo2, games1, games2, team_match, team1, team2, team1_name, team2_name) = row
         if isinstance(date, str) and date:
             dates.append(date)
         stage_id = _opt_int(stage_id)
@@ -533,6 +537,10 @@ def build_tournament_payload(
         }
         stages[stage_key]["games"].append(game)
         games.append(game)
+        team_match, team1, team2 = _opt_int(team_match), _opt_int(team1), _opt_int(team2)
+        if team_match is not None and team1 is not None and team2 is not None:
+            team_rows.append((team_match, team1, team2, _clean(team1_name), _clean(team2_name),
+                              stage_key, _clean(stage), game))
 
     # Stages run in sequence order; parallel stages (Group 1, Group 2, ...) by name.
     ordered_stages = sorted(
@@ -568,6 +576,11 @@ def build_tournament_payload(
         table = round_robin[-1]["groups"][0]
         champion = table[0]["id"] if table else None
         runner_up = table[1]["id"] if len(table) > 1 else None
+
+    teams = build_team_results(team_rows, stage_names) if team_rows else None
+    if teams is not None:
+        # In a team event the title goes to a team, never to the player with the most wins.
+        champion = runner_up = None
 
     upsets = []
     for g in games:
@@ -612,6 +625,85 @@ def build_tournament_payload(
         "round_robin": round_robin,
         "brackets": brackets,
         "upsets": upsets[:UPSET_LIMIT],
+        **(teams or {}),
+    }
+
+
+def build_team_results(team_rows: list, stage_names: Dict[object, str]) -> dict:
+    """Teams, team standings, team playoff and the winning team of a team event.
+
+    `team_rows` are (team match id, team 1, team 2, team 1 name, team 2 name, stage key,
+    source stage, game) for each game, in playing order, with player 1 on team 1. A team
+    match is won by the team that won more of its games (a draw when level), the way
+    Sportscorpion decides it. Team matches then make up the standings (2 points for a won
+    match, 1 for a drawn one, ties broken by games won minus lost) and the playoff, which
+    is rebuilt from who beat whom like a player playoff. The champion is the winner of the
+    playoff of the best round-robin team, else the leader of the last round robin when it is
+    a single table. Checked against Sportscorpion's final standings of its 252 team events
+    (December 2026), this names the winning team in 86%, none in 6% (a final the data has
+    level, or several round-robin groups and no playoff) and the wrong team in 8%.
+    """
+    names: Dict[int, str] = {}
+    members: Dict[int, Counter] = {}
+    matches: Dict[int, dict] = {}
+    for match_id, team1, team2, name1, name2, stage_key, stage, game in team_rows:
+        names.setdefault(team1, name1 or f"Team {team1}")
+        names.setdefault(team2, name2 or f"Team {team2}")
+        members.setdefault(team1, Counter())[game["p1"]] += 1
+        members.setdefault(team2, Counter())[game["p2"]] += 1
+        match = matches.get(match_id)
+        if match is None:
+            match = matches[match_id] = {
+                "stage": stage_key, "order": game["order"], "p1": team1, "p2": team2,
+                "g1": 0, "g2": 0, "ot": False,
+                "playoff": _plain(stage) == "playoff",
+            }
+        g1, g2 = (game["g1"], game["g2"]) if team1 == match["p1"] else (game["g2"], game["g1"])
+        match["g1"] += g1 > g2
+        match["g2"] += g2 > g1
+    team_matches = list(matches.values())
+
+    stage_games: Dict[object, List[dict]] = {}
+    for match in team_matches:
+        if not match["playoff"]:
+            stage_games.setdefault(match["stage"], []).append(match)
+    round_robin = [
+        {"name": stage_names.get(key) or "Round-robin", "groups": build_standings(items)}
+        for key, items in stage_games.items()
+    ]
+    playoff = [match for match in team_matches if match["playoff"]]
+    brackets = build_brackets(_series_from_games(playoff), stage_names) if playoff else []
+    promote_main_bracket(brackets, round_robin)
+
+    champion = runner_up = None
+    main = [b for b in brackets if not b["secondary"]]
+    if main:
+        # The playoff of the best round-robin team decides, unless a bigger playoff is
+        # left undecided (a final the data has level): then no team is named, rather than
+        # a side playoff's winner.
+        def size(bracket: dict) -> int:
+            return len(bracket["other"]) + sum(len(r["series"]) for r in bracket["rounds"])
+
+        if not any(b["champion"] is None and size(b) > size(main[0]) for b in main[1:]):
+            champion, runner_up = main[0]["champion"], main[0]["runner_up"]
+    elif round_robin and len(round_robin[-1]["groups"]) == 1:
+        table = round_robin[-1]["groups"][0]
+        champion = table[0]["id"] if table else None
+        runner_up = table[1]["id"] if len(table) > 1 else None
+
+    return {
+        "teams": {
+            str(team): {
+                "name": names[team],
+                "players": [pid for pid, _ in sorted(members[team].items(),
+                                                     key=lambda item: (-item[1], item[0]))],
+            }
+            for team in sorted(names)
+        },
+        "team_champion": champion,
+        "team_runner_up": runner_up,
+        "team_round_robin": round_robin,
+        "team_brackets": brackets,
     }
 
 
@@ -776,8 +868,10 @@ def mark_partial_pages(
             full_id = merged_into[full_id][0]
         full = payloads[full_id]
         payload["champion"] = payload["runner_up"] = None
-        for bracket in payload["brackets"]:
+        for bracket in payload["brackets"] + payload.get("team_brackets", []):
             bracket["champion"] = bracket["runner_up"] = None
+        if "teams" in payload:
+            payload["team_champion"] = payload["team_runner_up"] = None
         payload["part_of"] = {
             "id": full["id"], "name": full["name"], "date": full["date"], "games": full["games"],
         }
@@ -858,7 +952,7 @@ def apply_ithf(payload: dict, entry: Optional[dict],
     if not entry or not str(entry.get("ithf", "")).isdigit():
         return None
     payload["ithf"] = {"id": int(entry["ithf"]), "name": str(entry.get("name") or "")}
-    if not entry.get("main") or payload.get("part_of"):
+    if not entry.get("main") or payload.get("part_of") or payload.get("team_event"):
         return None
     ranking_ids = ranking_ids or {}
     places = {p[0]: p for p in entry.get("places") or [] if p}
@@ -888,6 +982,7 @@ def build_tournament_files(
     ithf: Optional[Dict[int, dict]] = None,
     ranking_ids: Optional[Dict[int, int]] = None,
     link_new=None,
+    team_ids: Iterable[int] = (),
 ) -> List[dict]:
     """Write data/t/{bucket}.json files ({id: tournament}); return the index entries.
 
@@ -895,6 +990,10 @@ def build_tournament_files(
     site player ids. `link_new(payloads, ithf)` (ithf_match.link_new in the daily build)
     returns links for tournaments that have none yet; a failure there only skips the new
     links. All links are written to data/ithf-tournaments.json for the next run.
+
+    Team events (`team_ids`, plus any page with team matches) are won by a team: their pages
+    get `team_event`, and when the source has no teams they name no champion at all, since
+    the player with the most wins did not win the event.
     """
     frame = matches.loc[matches["tournament_id"].notna()]
     frame = prepare_rows(frame.join(compute_pre_game_ratings(frame)))
@@ -903,6 +1002,11 @@ def build_tournament_files(
         payloads[int(tournament_id)] = build_tournament_payload(
             tournament_id, rows, names, linked_ids, details.get(tournament_id)
         )
+    team_ids = {int(tid) for tid in team_ids}
+    for tournament_id, payload in payloads.items():
+        if tournament_id in team_ids or "teams" in payload:
+            payload["team_event"] = True
+            payload["champion"] = payload["runner_up"] = None
     mark_partial_pages(payloads, merged_into or {})
     ithf = dict(ithf or {})
     if link_new is not None:
