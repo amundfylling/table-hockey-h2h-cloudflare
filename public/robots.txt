@@ -12,9 +12,10 @@ User-agent: YandexBot
 Disallow: /*p2=
 Allow: /
 
-# Brand-monitoring and backlink crawlers bring no visitors; every page they fetch
-# runs a Pages Function (AwarioBot alone made ~15k calls a day in Dec 2026).
+# Brand-monitoring, backlink and Baidu crawlers bring no visitors; every page they
+# fetch runs a Pages Function (AwarioBot ~15k/day, Baiduspider ~72k in 12 h, Dec 2026).
 User-agent: AwarioBot
+User-agent: Baiduspider
 User-agent: MJ12bot
 Disallow: /
 
