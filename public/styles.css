@@ -7383,6 +7383,17 @@ body[data-comparison-mode="matchup"] .player-only {
   font-weight: 700;
 }
 
+/* The players of a winning team, under its name. */
+.t-roster {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.t-bracket-note {
+  margin: -4px 0 12px;
+}
+
 .t-podium-num {
   font-family: var(--num);
   font-size: 28px;
@@ -7513,7 +7524,8 @@ body[data-comparison-mode="matchup"] .player-only {
   min-width: 0;
 }
 
-.t-series-side .t-player {
+.t-series-side .t-player,
+.t-series-side .t-team {
   min-width: 0;
   /* Two names sit directly on top of each other: 24px keeps each a large enough tap target. */
   line-height: 24px;

@@ -33,7 +33,16 @@ function tournamentLinks(data) {
       "aria-label": `Head-to-head · ${nameOf(a)} vs ${nameOf(b)}`,
     }, "Head-to-head");
   };
-  return { player, matchup };
+  // Teams of a team event: plain names (teams have no pages), never a head-to-head link.
+  const team = (id, className = "t-team") => el("span", { class: className },
+    decodeHtmlEntities(data.teams?.[String(id)]?.name || `Team ${id}`));
+  const roster = (id) => {
+    const members = data.teams?.[String(id)]?.players || [];
+    if (!members.length) return null;
+    return el("span", { class: "t-roster" },
+      ...members.flatMap((pid, index) => (index ? [", ", player(pid)] : [player(pid)])));
+  };
+  return { player, matchup, team, roster };
 }
 
 function scoreText(a, b, ot) {
@@ -46,6 +55,7 @@ function renderHeader(data) {
     formatDateRange(data.date, data.end_date),
     [data.city, data.country].filter(Boolean).join(", "),
     data.level ? `Level ${data.level}` : "",
+    data.teams ? `${formatNumber(Object.keys(data.teams).length)} teams` : "",
     `${formatNumber(Object.keys(data.players || {}).length)} players`,
     `${formatNumber(data.games)} ${data.games === 1 ? "game" : "games"}`,
   ].filter(Boolean);
@@ -86,9 +96,22 @@ function renderHeader(data) {
   document.title = pageTitle({ nameA: tournamentLabel(data.name, data.date) });
 }
 
-function renderPodium(data, player) {
+function renderPodium(data, { player, team, roster }) {
   const podium = document.getElementById("t-podium");
   const cards = [];
+  // A team event is won by a team: the card names it and lists its players.
+  if (data.team_champion != null) {
+    cards.push(el("div", { class: "panel t-podium-card is-champion" },
+      el("span", { class: "eyebrow" }, "Winning team"),
+      team(data.team_champion, "t-podium-name"),
+      roster(data.team_champion)));
+  }
+  if (data.team_runner_up != null) {
+    cards.push(el("div", { class: "panel t-podium-card" },
+      el("span", { class: "eyebrow" }, "Runner-up team"),
+      team(data.team_runner_up, "t-podium-name"),
+      roster(data.team_runner_up)));
+  }
   if (data.champion) {
     cards.push(el("div", { class: "panel t-podium-card is-champion" },
       el("span", { class: "eyebrow" }, "Champion"),
@@ -150,36 +173,54 @@ function seriesCard(series, { player, matchup }) {
     matchup(a, b));
 }
 
-function renderPlayoffs(data, links) {
-  const { player } = links;
-  const host = document.getElementById("t-playoffs");
-  const sections = (data.brackets || []).map((bracket, index) => {
-    const columns = bracket.rounds.map((round) => el("section", {
-      class: "t-round",
-      id: index === 0 && round.name === "Final" ? "t-final" : null,
-    },
-      el("h3", { class: "t-round-title" }, round.name),
-      el("ol", { class: "t-series-list" }, round.series.map((s) => seriesCard(s, links)))));
-    if (bracket.other.length) {
-      columns.push(el("section", { class: "t-round" },
-        el("h3", { class: "t-round-title" }, "Placement"),
-        el("ol", { class: "t-series-list" }, bracket.other.map((s) => seriesCard(s, links)))));
-    }
-    const sub = bracket.champion
-      ? el("span", { class: "sec-sub" }, "Won by ", player(bracket.champion))
-      : null;
-    return el("div", { class: "wrap section" },
-      el("div", { class: "sec-head" }, el("h2", { class: "sec-title" }, bracket.label), sub),
-      el("div", { class: "t-bracket" }, columns));
-  });
-  host.replaceChildren(...sections);
+// Team matches show as series between teams; a team match's score is the games each team won.
+function teamLinks(links) {
+  return { player: links.team, matchup: () => null };
 }
 
-function standingsTable(rows, player, caption) {
+function renderPlayoffs(data, links) {
+  const host = document.getElementById("t-playoffs");
+  const teamSections = (data.team_brackets || []).map((bracket, index) =>
+    bracketSection(bracket, index, teamLinks(links), {
+      label: bracket.label.replace("Playoff", "Team playoff"),
+      finalId: "t-final",
+      note: "The score is the number of games each team won in the match.",
+    }));
+  const sections = (data.brackets || []).map((bracket, index) =>
+    bracketSection(bracket, index, links, {
+      label: bracket.label,
+      finalId: teamSections.length ? null : "t-final",
+    }));
+  host.replaceChildren(...teamSections, ...sections);
+}
+
+function bracketSection(bracket, index, links, { label, finalId, note = "" }) {
+  const columns = bracket.rounds.map((round) => el("section", {
+    class: "t-round",
+    id: index === 0 && round.name === "Final" ? finalId : null,
+  },
+    el("h3", { class: "t-round-title" }, round.name),
+    el("ol", { class: "t-series-list" }, round.series.map((s) => seriesCard(s, links)))));
+  if (bracket.other.length) {
+    columns.push(el("section", { class: "t-round" },
+      el("h3", { class: "t-round-title" }, "Placement"),
+      el("ol", { class: "t-series-list" }, bracket.other.map((s) => seriesCard(s, links)))));
+  }
+  const sub = bracket.champion != null
+    ? el("span", { class: "sec-sub" }, "Won by ", links.player(bracket.champion))
+    : null;
+  return el("div", { class: "wrap section" },
+    el("div", { class: "sec-head" }, el("h2", { class: "sec-title" }, label), sub),
+    note ? el("p", { class: "t-source t-bracket-note" }, note) : null,
+    el("div", { class: "t-bracket" }, columns));
+}
+
+function standingsTable(rows, player, caption, team = false) {
   const head = el("tr", {},
     el("th", { scope: "col", class: "num" }, "#"),
-    el("th", { scope: "col" }, "Player"),
-    ...[["P", "Played"], ["W", "Won"], ["D", "Drawn"], ["L", "Lost"], ["Goals", "Goals for and against"],
+    el("th", { scope: "col" }, team ? "Team" : "Player"),
+    ...[["P", "Played"], ["W", "Won"], ["D", "Drawn"], ["L", "Lost"],
+      team ? ["Games", "Games won and lost"] : ["Goals", "Goals for and against"],
       ["Pts", "Points"]]
       .map(([label, title]) => el("th", { scope: "col", class: "num" },
         el("abbr", { title }, label))));
@@ -201,34 +242,59 @@ function standingsTable(rows, player, caption) {
 
 // A few stages show open; a long list of qualifying groups starts folded so the
 // bracket and upsets stay near the top.
-function renderRoundRobin(data, player) {
+function renderRoundRobin(data, { player, team }) {
   const host = document.getElementById("t-round-robin");
+  const sections = [];
+  const teamStages = data.team_round_robin || [];
+  if (teamStages.length) {
+    sections.push(standingsSection(teamStages, team, {
+      id: "t-team-standings",
+      title: "Team standings",
+      sub: "2 points for a won team match and 1 for a draw; a team match goes to the team that won more of its games",
+      noun: "teams",
+      nameOf: (id) => decodeHtmlEntities(data.teams?.[String(id)]?.name || `Team ${id}`),
+      team: true,
+    }));
+  }
   const stages = data.round_robin || [];
-  const startOpen = stages.length <= 2;
+  if (stages.length) {
+    sections.push(standingsSection(stages, player, {
+      title: teamStages.length ? "Player standings" : "Round-robin",
+      sub: teamStages.length
+        ? "Each player's own games, 2 points for a win and 1 for a draw"
+        : "Standings with 2 points for a win and 1 for a draw",
+      noun: "players",
+      nameOf: (id) => decodeHtmlEntities(data.players?.[String(id)] || `Player ${id}`),
+      startOpen: teamStages.length ? false : null,
+    }));
+  }
+  host.replaceChildren(...sections);
+}
+
+function standingsSection(stages, render, { id = null, title, sub, noun, nameOf, team = false, startOpen = null }) {
+  const open = startOpen ?? stages.length <= 2;
   const items = stages.map((stage) => {
     const many = stage.groups.length > 1;
-    const playerCount = stage.groups.reduce((sum, rows) => sum + rows.length, 0);
+    const count = stage.groups.reduce((sum, rows) => sum + rows.length, 0);
     // Plain text: a link inside <summary> would be a control nested in a control.
     const leaderId = stage.groups.length === 1 ? stage.groups[0][0]?.id : null;
-    const leader = leaderId
-      ? `Top: ${decodeHtmlEntities(data.players?.[String(leaderId)] || `Player ${leaderId}`)}`
-      : `${stage.groups.length} groups`;
-    return el("details", { class: "t-stage", open: startOpen },
+    const leader = leaderId != null ? `Top: ${nameOf(leaderId)}` : `${stage.groups.length} groups`;
+    return el("details", { class: "t-stage", open },
       el("summary", { class: "t-stage-summary" },
         el("span", { class: "t-stage-name" }, stage.name),
-        el("span", { class: "sec-sub" }, `${formatNumber(playerCount)} players · ${leader}`)),
+        el("span", { class: "sec-sub" }, `${formatNumber(count)} ${noun} · ${leader}`)),
       el("div", { class: "t-groups" }, stage.groups.map((rows, index) => {
         const label = many ? `Group ${index + 1}` : stage.name;
         return el("div", { class: "t-group" },
           many ? el("h3", { class: "t-round-title" }, label) : null,
-          standingsTable(rows, player, label));
+          standingsTable(rows, render, label, team));
       })));
   });
-  host.replaceChildren(...(items.length ? [el("div", { class: "wrap section" },
+  return el("div", { class: "wrap section", id },
     el("div", { class: "sec-head" },
-      el("h2", { class: "sec-title" }, "Round-robin"),
-      el("span", { class: "sec-sub" }, "Standings with 2 points for a win and 1 for a draw")),
-    el("div", { class: "t-stages" }, items))] : []));
+      el("h2", { class: "sec-title" }, title),
+      el("span", { class: "sec-sub" }, sub)),
+    el("div", { class: "t-stages" }, items));
 }
 
 // Index the rendered rows, including players without a career link. A player can
@@ -245,7 +311,9 @@ function initTournamentNavigation() {
     nav.hidden = false;
   }
 
-  const rows = Array.from(document.querySelectorAll(".t-table tbody tr, .t-series"), (row) => {
+  const playerRows = Array.from(document.querySelectorAll(".t-table tbody tr, .t-series"))
+    .filter((row) => row.querySelector(".t-player"));
+  const rows = playerRows.map((row) => {
     const group = row.closest(".t-stage");
     const location = group
       ? [group.querySelector(".t-stage-name"), row.closest(".t-group").querySelector("h3")]
@@ -321,12 +389,11 @@ async function init() {
     }
     data.name = decodeHtmlEntities(data.name);
     const links = tournamentLinks(data);
-    const { player } = links;
     renderHeader(data);
-    renderPodium(data, player);
+    renderPodium(data, links);
     renderUpsets(data, links);
     renderPlayoffs(data, links);
-    renderRoundRobin(data, player);
+    renderRoundRobin(data, links);
     document.getElementById("t-content").hidden = false;
     initTournamentNavigation();
     // The target of a shared fragment only exists after the tournament loads.
