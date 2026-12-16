@@ -20,7 +20,7 @@
   <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
-  <link rel="stylesheet" href="styles.css?v=20261216-teams" />
+  <link rel="stylesheet" href="styles.css?v=20261216-dropdown" />
   <!-- Every module the page script imports, so the browser fetches them at once instead of
        one import level at a time. tests-js/routes.test.mjs checks this list. -->
   <link rel="modulepreload" href="js/chrome.js" />
@@ -131,6 +131,9 @@
               <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
                 <span class="change-text">The champion of a team tournament is now the winning
                   team, not the player with the most wins.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">Long names in the opponent list no longer get squeezed
+                  to a letter per line. The games count moves below the name when it doesn't fit.</span></li>
             </ul>
           </div>
         </li>

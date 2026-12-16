@@ -336,8 +336,10 @@ button:disabled {
   padding: 10px 12px;
   cursor: pointer;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   color: var(--text);
   border-radius: 6px;
   min-height: 44px;
@@ -391,6 +393,9 @@ button:disabled {
   border-radius: 999px;
   white-space: nowrap;
   flex-shrink: 0;
+  /* When the name and the pill don't fit on one row, the pill drops
+     below the name (right-aligned) instead of squeezing the name. */
+  margin-left: auto;
 }
 
 .typeahead .empty-message {
