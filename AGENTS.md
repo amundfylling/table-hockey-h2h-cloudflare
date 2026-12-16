@@ -159,7 +159,10 @@ The frontend is vanilla ES modules under `public/js/`, loaded from `index.html` 
 
 ## Frontend Conventions
 
-* **Cache busting**: bump the `styles.css?v=` query in `index.html` whenever CSS ships.
+* **Cache busting**: bump the `styles.css?v=` query in `index.html` whenever CSS ships, and the
+  page script's `?v=` query (for example `js/tournament-page.js?v=` in `tournament.html`) whenever
+  that script changes. Browsers keep scripts for 4 hours, so a page whose data changes shape
+  shows stale results until the query changes.
 * **Formulas** (ratings page): write each one as TeX in `data-tex` on a `.math` span or a
   `.doc-formula` div (`data-display`), with `<!--math--><!--/math-->` inside, then run
   `node scripts/render-math.mjs`. It typesets them with KaTeX at authoring time, so the page ships
