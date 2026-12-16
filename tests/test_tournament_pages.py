@@ -191,6 +191,18 @@ class TeamEventTest(unittest.TestCase):
         payload = self._event([(1, 3, 3, 1), (2, 4, 1, 2)])
         self.assertIsNone(payload["team_champion"])
 
+    def test_fragment_of_a_team_event_names_no_team(self):
+        pages = {}
+        games = [dict(g, tournament_id=tid) for tid in (70, 71) for g in (
+            _team_match(1, 1, 2, [(1, 3, 2, 1), (2, 4, 3, 0)], stage_name="Playoff", seq=2))]
+        build_tournament_files(
+            pd.DataFrame(games), {}, set(), {},
+            lambda path, payload: pages.update(payload), Path("t"), merged_into={70: (71, 20)},
+        )
+        self.assertEqual(pages["71"]["team_champion"], 1)
+        self.assertIsNone(pages["70"]["team_champion"])
+        self.assertIsNone(pages["70"]["team_brackets"][0]["champion"])
+
     def test_team_event_without_teams_names_no_champion(self):
         pages = {}
         games = [dict(g, tournament_id=70) for g in _bo1_bracket()]

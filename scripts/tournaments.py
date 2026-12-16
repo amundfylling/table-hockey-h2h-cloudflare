@@ -868,8 +868,10 @@ def mark_partial_pages(
             full_id = merged_into[full_id][0]
         full = payloads[full_id]
         payload["champion"] = payload["runner_up"] = None
-        for bracket in payload["brackets"]:
+        for bracket in payload["brackets"] + payload.get("team_brackets", []):
             bracket["champion"] = bracket["runner_up"] = None
+        if "teams" in payload:
+            payload["team_champion"] = payload["team_runner_up"] = None
         payload["part_of"] = {
             "id": full["id"], "name": full["name"], "date": full["date"], "games": full["games"],
         }
