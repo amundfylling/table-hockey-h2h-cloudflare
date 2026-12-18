@@ -25,6 +25,14 @@ DEFAULT_TOURNAMENT_METADATA_URL = (
     "https://raw.githubusercontent.com/amundfylling/Scorpion-Scraper-2.0/main/data/"
     "tournament_metadata.csv"
 )
+DEFAULT_TEAM_MATCHES_URL = (
+    "https://raw.githubusercontent.com/amundfylling/Scorpion-Scraper-2.0/main/data/"
+    "team_matches.parquet"
+)
+DEFAULT_FINAL_STANDINGS_URL = (
+    "https://raw.githubusercontent.com/amundfylling/Scorpion-Scraper-2.0/main/data/"
+    "tournament_final_standings.csv"
+)
 DEFAULT_RANKING_URL = "https://stiga.trefik.cz/ithf/ranking/ranking.txt"
 
 USER_AGENT = "h2h-downloader/1.0"

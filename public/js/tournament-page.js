@@ -215,12 +215,14 @@ function bracketSection(bracket, index, links, { label, finalId, note = "" }) {
     el("div", { class: "t-bracket" }, columns));
 }
 
-function standingsTable(rows, player, caption, team = false) {
+function standingsTable(rows, player, caption, team = false, sourceScores = false) {
   const head = el("tr", {},
     el("th", { scope: "col", class: "num" }, "#"),
     el("th", { scope: "col" }, team ? "Team" : "Player"),
     ...[["P", "Played"], ["W", "Won"], ["D", "Drawn"], ["L", "Lost"],
-      team ? ["Games", "Games won and lost"] : ["Goals", "Goals for and against"],
+      team
+        ? (sourceScores ? ["Score", "Team match scores for and against"] : ["Games", "Games won and lost"])
+        : ["Goals", "Goals for and against"],
       ["Pts", "Points"]]
       .map(([label, title]) => el("th", { scope: "col", class: "num" },
         el("abbr", { title }, label))));
@@ -250,10 +252,13 @@ function renderRoundRobin(data, { player, team }) {
     sections.push(standingsSection(teamStages, team, {
       id: "t-team-standings",
       title: "Team standings",
-      sub: "2 points for a won team match and 1 for a draw; a team match goes to the team that won more of its games",
+      sub: data.team_scores === "source"
+        ? "2 points for a won team match and 1 for a draw, by the team scores on Sportscorpion"
+        : "2 points for a won team match and 1 for a draw; a team match goes to the team that won more of its games",
       noun: "teams",
       nameOf: (id) => decodeHtmlEntities(data.teams?.[String(id)]?.name || `Team ${id}`),
       team: true,
+      sourceScores: data.team_scores === "source",
     }));
   }
   const stages = data.round_robin || [];
@@ -271,7 +276,7 @@ function renderRoundRobin(data, { player, team }) {
   host.replaceChildren(...sections);
 }
 
-function standingsSection(stages, render, { id = null, title, sub, noun, nameOf, team = false, startOpen = null }) {
+function standingsSection(stages, render, { id = null, title, sub, noun, nameOf, team = false, sourceScores = false, startOpen = null }) {
   const open = startOpen ?? stages.length <= 2;
   const items = stages.map((stage) => {
     const many = stage.groups.length > 1;
@@ -287,7 +292,7 @@ function standingsSection(stages, render, { id = null, title, sub, noun, nameOf,
         const label = many ? `Group ${index + 1}` : stage.name;
         return el("div", { class: "t-group" },
           many ? el("h3", { class: "t-round-title" }, label) : null,
-          standingsTable(rows, render, label, team));
+          standingsTable(rows, render, label, team, sourceScores));
       })));
   });
   return el("div", { class: "wrap section", id },

@@ -11,6 +11,7 @@ from scripts.tournaments import (
     payload_from_frame,
     classify_stage,
     compute_pre_game_ratings,
+    load_source_team_results,
 )
 
 
@@ -213,6 +214,86 @@ class TeamEventTest(unittest.TestCase):
         self.assertTrue(pages["70"]["team_event"])
         self.assertIsNone(pages["70"]["champion"])
         self.assertNotIn("teams", pages["70"])
+
+
+class SourceTeamResultsTest(unittest.TestCase):
+    """Sportscorpion's own team matches and final standings (team_matches.parquet and
+    tournament_final_standings.csv from the scraper)."""
+
+    def _files(self, tmp):
+        def match(mid, stage, kind, t1, t2, s1, s2, status="Finished", rnd=1.0):
+            return {
+                "TeamMatchID": mid, "TournamentID": 7, "StageID": stage, "StageType": kind,
+                "StageSequence": 1 if kind == "Round-Robin" else 2, "RoundNumber": rnd,
+                "PlayoffGameNumber": None if kind == "Round-Robin" else 1.0,
+                "Team1ID": t1, "Team2ID": t2, "Team1": f"Team {chr(64 + t1)}",
+                "Team2": f"Team {chr(64 + t2)}", "Score1": s1, "Score2": s2,
+                "Overtime": "No", "Status": status,
+            }
+        frame = pd.DataFrame([
+            match(1, 1, "Round-Robin", 1, 2, 9, 9),
+            match(2, 1, "Round-Robin", 3, 1, 4, 12),
+            match(3, 1, "Round-Robin", 2, 3, 10, 6),
+            # Only the team score was typed in: the games know nothing of this match.
+            match(5, 1, "Round-Robin", 4, 3, 16, 0, rnd=2.0),
+            match(4, 2, "Playoff", 1, 2, 7, 9),
+            match(6, 2, "Playoff", 3, 4, None, None, status="Not started"),
+        ])
+        frame["Score1"] = frame["Score1"].astype("Int64")
+        frame["Score2"] = frame["Score2"].astype("Int64")
+        frame.to_parquet(Path(tmp) / "team_matches.parquet")
+        pd.DataFrame([
+            {"TournamentID": 7, "Place": 1, "TeamID": 2, "PlayerID": None, "Name": "Team B"},
+            {"TournamentID": 7, "Place": 2, "TeamID": 1, "PlayerID": None, "Name": "Team A"},
+            {"TournamentID": 7, "Place": 3, "TeamID": 4, "PlayerID": None, "Name": "Team D"},
+            {"TournamentID": 8, "Place": 1, "TeamID": None, "PlayerID": 5, "Name": "Solo"},
+        ]).to_csv(Path(tmp) / "standings.csv", index=False)
+        return load_source_team_results(Path(tmp) / "team_matches.parquet",
+                                        Path(tmp) / "standings.csv")
+
+    def test_loads_finished_matches_and_top_two(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            teams = self._files(tmp)
+        self.assertEqual(set(teams), {7})
+        self.assertEqual([m["id"] for m in teams[7]["matches"]], [1, 2, 3, 5, 4])
+        self.assertEqual(teams[7]["places"], {1: 2, 2: 1})
+
+    def test_missing_files_give_nothing(self):
+        self.assertEqual(load_source_team_results(Path("/no/such.parquet"),
+                                                  Path("/no/such.csv")), {})
+
+    def test_source_matches_and_standings_decide_the_team_pages(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            teams = self._files(tmp)
+        games = (
+            _team_match(1, 1, 2, [(1, 3, 2, 1), (2, 4, 1, 3)])
+            + _team_match(2, 3, 1, [(5, 1, 5, 0), (6, 2, 0, 1)])
+            + _team_match(3, 2, 3, [(3, 5, 0, 6), (4, 6, 3, 0)])
+            + _team_match(4, 1, 2, [(1, 3, 3, 1)], stage=2, stage_name="Playoff", seq=2)
+        )
+        payload = payload_from_frame(7, pd.DataFrame(games), {}, set(), source_teams=teams[7])
+        self.assertEqual(payload["team_scores"], "source")
+        # The final standings name the winner, though the games alone give the final to A.
+        self.assertEqual((payload["team_champion"], payload["team_runner_up"]), (2, 1))
+        self.assertEqual(payload["teams"]["4"], {"name": "Team D", "players": []})
+        table = payload["team_round_robin"][0]["groups"][0]
+        # Sportscorpion's team scores, with D's match that has no games.
+        self.assertEqual([(row["id"], row["pts"], row["gf"], row["ga"]) for row in table],
+                         [(1, 3, 21, 13), (2, 3, 19, 15), (4, 2, 16, 0), (3, 0, 10, 38)])
+        final = payload["team_brackets"][0]["rounds"][0]["series"][0]
+        self.assertEqual(final[:4], [1, 2, 0, 1])
+
+    def test_other_sources_ignore_sportscorpion_ids(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            teams = self._files(tmp)
+        games = [dict(g, source="bordshockey.net") for g in
+                 _team_match(4, 1, 2, [(1, 3, 3, 1)], stage=2, stage_name="Playoff", seq=2)]
+        payload = payload_from_frame(7, pd.DataFrame(games), {}, set(), source_teams=teams[7])
+        self.assertNotIn("team_scores", payload)
+        self.assertEqual(payload["team_champion"], 1)
 
 
 class IthfTest(unittest.TestCase):

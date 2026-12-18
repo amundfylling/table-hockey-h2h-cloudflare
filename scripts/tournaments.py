@@ -497,9 +497,11 @@ def build_tournament_payload(
     names: Dict[int, str],
     linked_ids: set,
     details: Optional[dict] = None,
+    source_teams: Optional[dict] = None,
 ) -> dict:
     """The JSON for one tournament page. `rows` are tuples in _ROW_COLUMNS order, in playing
-    order, as prepare_rows sorts them."""
+    order, as prepare_rows sorts them. `source_teams` is the event's entry of
+    load_source_team_results (Sportscorpion's own team matches and final standings)."""
     details = details or {}
     (_, tournament_name, level, tournament_url, source, *_rest) = rows[0]
     tournament_name = _clean_name(tournament_name)
@@ -577,7 +579,10 @@ def build_tournament_payload(
         champion = table[0]["id"] if table else None
         runner_up = table[1]["id"] if len(table) > 1 else None
 
-    teams = build_team_results(team_rows, stage_names) if team_rows else None
+    if source_teams and not _is_sportscorpion(source):
+        source_teams = None  # Sportscorpion ids only match Sportscorpion pages.
+    teams = (build_team_results(team_rows, stage_names, source_teams)
+             if team_rows or source_teams else None)
     if teams is not None:
         # In a team event the title goes to a team, never to the player with the most wins.
         champion = runner_up = None
@@ -629,7 +634,9 @@ def build_tournament_payload(
     }
 
 
-def build_team_results(team_rows: list, stage_names: Dict[object, str]) -> dict:
+def build_team_results(
+    team_rows: list, stage_names: Dict[object, str], source_teams: Optional[dict] = None,
+) -> dict:
     """Teams, team standings, team playoff and the winning team of a team event.
 
     `team_rows` are (team match id, team 1, team 2, team 1 name, team 2 name, stage key,
@@ -642,6 +649,11 @@ def build_team_results(team_rows: list, stage_names: Dict[object, str]) -> dict:
     a single table. Checked against Sportscorpion's final standings of its 252 team events
     (December 2026), this names the winning team in 86%, none in 6% (a final the data has
     level, or several round-robin groups and no playoff) and the wrong team in 8%.
+
+    With `source_teams` (Sportscorpion's own list of the event's team matches and its final
+    standings, see load_source_team_results) the team matches are Sportscorpion's, with the
+    team score it shows, so matches whose games were never typed in still count; and its
+    final standings name the winning and runner-up team.
     """
     names: Dict[int, str] = {}
     members: Dict[int, Counter] = {}
@@ -662,6 +674,27 @@ def build_team_results(team_rows: list, stage_names: Dict[object, str]) -> dict:
         match["g1"] += g1 > g2
         match["g2"] += g2 > g1
     team_matches = list(matches.values())
+    if source_teams and source_teams.get("matches"):
+        for team, name in source_teams.get("names", {}).items():
+            names.setdefault(team, name or f"Team {team}")
+            members.setdefault(team, Counter())
+        # Sportscorpion lists every team match; matches only the games know of (none, as
+        # long as the two files come from the same scrape) keep their place after them.
+        listed = {m["id"] for m in source_teams["matches"]}
+        extra = [match for match_id, match in matches.items() if match_id not in listed]
+        team_matches = []
+        for order, item in enumerate(source_teams["matches"]):
+            stage_key = (item["stage_id"], "playoff" if item["playoff"] else "round-robin")
+            stage_names.setdefault(stage_key, "Playoff" if item["playoff"] else "Round-Robin")
+            team_matches.append({
+                "stage": stage_key, "order": order, "p1": item["p1"], "p2": item["p2"],
+                "g1": item["g1"], "g2": item["g2"], "ot": item["ot"],
+                "playoff": item["playoff"],
+            })
+        offset = len(team_matches)
+        for match in extra:
+            match["order"] += offset
+        team_matches.extend(extra)
 
     stage_games: Dict[object, List[dict]] = {}
     for match in team_matches:
@@ -691,7 +724,21 @@ def build_team_results(team_rows: list, stage_names: Dict[object, str]) -> dict:
         champion = table[0]["id"] if table else None
         runner_up = table[1]["id"] if len(table) > 1 else None
 
-    return {
+    places = (source_teams or {}).get("places") or {}
+    if places.get(1) is not None:
+        for team in (places.get(1), places.get(2)):
+            if team is not None:
+                names.setdefault(team, (source_teams.get("names") or {}).get(team)
+                                 or f"Team {team}")
+                members.setdefault(team, Counter())
+        champion, runner_up = places[1], places.get(2)
+        # Show the playoff the winning team won first, as the ITHF table does for players.
+        for bracket in brackets:
+            if bracket["champion"] == champion and not bracket["secondary"]:
+                move_to_front(brackets, bracket)
+                break
+
+    result = {
         "teams": {
             str(team): {
                 "name": names[team],
@@ -705,6 +752,73 @@ def build_team_results(team_rows: list, stage_names: Dict[object, str]) -> dict:
         "team_round_robin": round_robin,
         "team_brackets": brackets,
     }
+    if source_teams and source_teams.get("matches"):
+        result["team_scores"] = "source"
+    return result
+
+
+def _is_sportscorpion(source: object) -> bool:
+    return _clean(source) in ("", "th.sportscorpion.com", "sportscorpion")
+
+
+def load_source_team_results(team_matches_path, standings_path) -> Dict[int, dict]:
+    """Sportscorpion's team matches and final team standings, per tournament id.
+
+    {tournament id: {"matches": [...], "names": {team id: name}, "places": {1: team id,
+    2: team id}}} from the scraper's team_matches.parquet (every team match with the team
+    score on its page, also when no games were typed in) and tournament_final_standings.csv.
+    Only finished matches with a score count. A missing or unreadable file gives nothing
+    from it, so the build works with the games alone.
+    """
+    result: Dict[int, dict] = {}
+    try:
+        frame = pd.read_parquet(team_matches_path)
+    except (FileNotFoundError, OSError, ValueError):
+        frame = None
+    columns = {"TeamMatchID", "TournamentID", "StageID", "StageType", "StageSequence",
+               "RoundNumber", "PlayoffGameNumber", "Team1ID", "Team2ID", "Team1", "Team2",
+               "Score1", "Score2", "Overtime", "Status"}
+    if frame is not None and columns.issubset(frame.columns):
+        frame = frame.loc[
+            frame["Status"].astype("string").str.strip().str.casefold().eq("finished")
+            & frame["Score1"].notna() & frame["Score2"].notna()
+            & frame["Team1ID"].notna() & frame["Team2ID"].notna()
+            & frame["TournamentID"].notna()
+        ]
+        frame = frame.sort_values(
+            ["TournamentID", "StageSequence", "StageID", "RoundNumber", "PlayoffGameNumber",
+             "TeamMatchID"],
+            kind="mergesort", na_position="last",
+        )
+        for row in frame.itertuples(index=False):
+            tid, team1, team2 = int(row.TournamentID), int(row.Team1ID), int(row.Team2ID)
+            entry = result.setdefault(tid, {"matches": [], "names": {}, "places": {}})
+            entry["names"].setdefault(team1, _clean_name(row.Team1))
+            entry["names"].setdefault(team2, _clean_name(row.Team2))
+            entry["matches"].append({
+                "id": _opt_int(row.TeamMatchID),
+                "stage_id": _opt_int(row.StageID),
+                "playoff": _plain(row.StageType) == "playoff",
+                "p1": team1, "p2": team2,
+                "g1": int(row.Score1), "g2": int(row.Score2),
+                "ot": _plain(row.Overtime) == "yes",
+            })
+    try:
+        standings = pd.read_csv(standings_path)
+    except (FileNotFoundError, OSError, ValueError):
+        standings = None
+    if standings is not None and {"TournamentID", "Place", "TeamID", "Name"}.issubset(
+            standings.columns):
+        for row in standings.itertuples(index=False):
+            tid, place, team = (_opt_int(row.TournamentID), _opt_int(row.Place),
+                                _opt_int(row.TeamID))
+            if tid is None or team is None or place not in (1, 2):
+                continue
+            entry = result.setdefault(tid, {"matches": [], "names": {}, "places": {}})
+            # A shared place (two teams 1st) names no single winner.
+            entry["places"][place] = None if place in entry["places"] else team
+            entry["names"].setdefault(team, _clean_name(row.Name))
+    return result
 
 
 def _group_rows(frame: pd.DataFrame):
@@ -722,11 +836,13 @@ def _group_rows(frame: pd.DataFrame):
         yield current, rows
 
 
-def payload_from_frame(tournament_id, frame, names, linked_ids, details=None) -> dict:
+def payload_from_frame(tournament_id, frame, names, linked_ids, details=None,
+                       source_teams=None) -> dict:
     """build_tournament_payload for a frame of one tournament's games, in any order."""
     prepared = prepare_rows(frame)
     rows = list(zip(*(prepared[column].tolist() for column in _ROW_COLUMNS)))
-    return build_tournament_payload(tournament_id, rows, names, linked_ids, details)
+    return build_tournament_payload(tournament_id, rows, names, linked_ids, details,
+                                    source_teams)
 
 
 # Tournaments whose date is wrong in the source, by tournament id. Both dates are in the
@@ -983,6 +1099,7 @@ def build_tournament_files(
     ranking_ids: Optional[Dict[int, int]] = None,
     link_new=None,
     team_ids: Iterable[int] = (),
+    source_teams: Optional[Dict[int, dict]] = None,
 ) -> List[dict]:
     """Write data/t/{bucket}.json files ({id: tournament}); return the index entries.
 
@@ -1000,7 +1117,8 @@ def build_tournament_files(
     payloads: Dict[int, dict] = {}
     for tournament_id, rows in _group_rows(frame):
         payloads[int(tournament_id)] = build_tournament_payload(
-            tournament_id, rows, names, linked_ids, details.get(tournament_id)
+            tournament_id, rows, names, linked_ids, details.get(tournament_id),
+            (source_teams or {}).get(int(tournament_id)),
         )
     team_ids = {int(tid) for tid in team_ids}
     for tournament_id, payload in payloads.items():
