@@ -2766,6 +2766,14 @@ def main() -> int:
         "TOURNAMENT_METADATA_CSV_URL", dl.DEFAULT_TOURNAMENT_METADATA_URL
     )
     ranking_url = os.environ.get("RANKING_TXT_URL", dl.DEFAULT_RANKING_URL)
+    # Sportscorpion's team matches and final standings: optional, the team pages fall back
+    # to what the games show when they are missing.
+    team_source_files = [
+        (os.environ.get("TEAM_MATCHES_PARQUET_URL", dl.DEFAULT_TEAM_MATCHES_URL),
+         CACHE_DIR / "team_matches.parquet"),
+        (os.environ.get("FINAL_STANDINGS_CSV_URL", dl.DEFAULT_FINAL_STANDINGS_URL),
+         CACHE_DIR / "tournament_final_standings.csv"),
+    ]
     extra_sources = [
         {
             **source,
@@ -2868,6 +2876,15 @@ def main() -> int:
         download_cached(players_url, players_path)
         download_cached(tournaments_url, tournaments_path)
         download_cached(tournament_metadata_url, tournament_metadata_path)
+        for url, path in team_source_files:
+            if not url:
+                continue
+            try:
+                download_cached(url, path)
+            except RuntimeError as exc:
+                print(f"Warning: could not download {url}; using the games alone. {exc}")
+                if dl.is_not_found(exc):
+                    path.unlink(missing_ok=True)
         try:
             download_cached(ranking_url, ranking_path)
         except RuntimeError as exc:
@@ -2891,6 +2908,7 @@ def main() -> int:
             else {}
         ),
         **({"rankings": ranking_path} if ranking_path.exists() else {}),
+        **{path.stem: path for _, path in team_source_files if path.exists()},
     })
     ithf_check = IthfCheck()
     skip_url = os.environ.get("SKIP_IF_SOURCES_MATCH_URL", "")
@@ -3077,6 +3095,11 @@ def main() -> int:
     )
 
     print("Building tournament files...")
+    source_teams = tournament_pages.load_source_team_results(
+        team_source_files[0][1], team_source_files[1][1]
+    )
+    print(f"Loaded Sportscorpion team matches or final standings for {len(source_teams)} "
+          "tournaments.")
     tournament_index = tournament_pages.build_tournament_files(
         all_matches,
         all_names,
@@ -3093,6 +3116,7 @@ def main() -> int:
             if player.get("ranking_id") is not None
         },
         team_ids=team_ids,
+        source_teams=source_teams,
     )
     print(f"Wrote {len(tournament_index)} tournament files.")
     tournament_list = tournament_pages.build_tournament_list(

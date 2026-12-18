@@ -34,7 +34,10 @@ exploration interface with zero runtime database queries.
   The links let the ITHF final table settle the champion when the page's own games name
   someone else (`apply_ithf`).
   `tournaments.py` builds the per-tournament files (standings, brackets, champion, upsets by a
-  pre-game Elo rating).
+  pre-game Elo rating). Team events also read the Scorpion scraper's `team_matches.parquet`
+  (every team match with its team score, also when no games were entered) and
+  `tournament_final_standings.csv` (places 1 and 2 name the winning and runner-up team); both
+  are optional, and without them team pages fall back to what the games show.
   `ratings.py` computes each player's Glicko-2 rating (with goal difference) game by game;
   the history is stored as `rating` in `data/h2h/{id}.json` and drawn on player pages, and each
   opponent entry gets a `forecast` ([win, draw, loss] if they met today, ratings plus how the
