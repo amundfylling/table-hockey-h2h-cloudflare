@@ -20,7 +20,7 @@
   <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/barlow-condensed-latin-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
-  <link rel="stylesheet" href="styles.css?v=20261216-dropdown" />
+  <link rel="stylesheet" href="styles.css?v=20261220-rivalries" />
   <!-- Every module the page script imports, so the browser fetches them at once instead of
        one import level at a time. tests-js/routes.test.mjs checks this list. -->
   <link rel="modulepreload" href="js/browse.js" />
@@ -28,6 +28,7 @@
   <link rel="modulepreload" href="js/constants.js" />
   <link rel="modulepreload" href="js/dom.js" />
   <link rel="modulepreload" href="js/players.js" />
+  <link rel="modulepreload" href="js/rivalries.js" />
   <link rel="modulepreload" href="js/state.js" />
   <link rel="modulepreload" href="js/theme.js" />
   <link rel="modulepreload" href="js/utils.js" />
@@ -101,12 +102,16 @@
       <nav class="crumbs" aria-label="Breadcrumb">
         <a href="./?home">Head-to-head</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">Leaderboard</span>
       </nav>
-      <h1 class="t-title">Ratings leaderboard</h1>
+      <nav class="leaderboard-views" aria-label="Leaderboards">
+        <a id="ratings-link" href="?" aria-current="page">Player ratings</a>
+        <a id="rivalries-link" href="?view=rivalries">Most Unexpected Rivalries</a>
+      </nav>
+      <h1 id="b-title" class="t-title">Ratings leaderboard</h1>
       <p id="b-meta" class="t-meta">Every player ranked by their rating from all recorded games.
         <a href="ratings">How the ratings work</a></p>
     </div>
 
-    <div class="wrap section">
+    <div id="ratings-view" class="wrap section">
       <div class="b-controls" role="search" aria-label="Filter players">
         <div class="b-field b-search">
           <label for="b-query">Player</label>
@@ -174,6 +179,49 @@
         (Active or All time, and min. games): +20 means the rating puts them 20 places higher than
         the world ranking does, −20 means 20 places lower.</p>
     </div>
+    <div id="rivalries-view" class="wrap section" hidden>
+      <div class="b-controls" role="search" aria-label="Filter rivalries">
+        <div class="b-field b-search">
+          <label for="r-query">Find a rivalry</label>
+          <input id="r-query" type="search" autocomplete="off" placeholder="Search either player or both" />
+        </div>
+        <div class="b-field">
+          <span class="b-label" id="r-type">Rivalries</span>
+          <div class="b-chips" role="group" aria-labelledby="r-type">
+            <button type="button" data-giants="0" aria-pressed="true">All</button>
+            <button type="button" data-giants="1" aria-pressed="false">Giant killers</button>
+          </div>
+        </div>
+        <div class="b-field">
+          <label for="r-min">Min. games</label>
+          <select id="r-min">
+            <option>10</option><option>25</option><option>50</option>
+            <option>100</option><option>200</option>
+          </select>
+        </div>
+      </div>
+      <p id="r-status" class="b-status" role="status">Loading rivalries…</p>
+      <div id="r-table" class="panel b-table-wrap" hidden>
+        <table class="b-table rivalries-table">
+          <caption class="sr-only">All-time rivalries by points above expectation for the first player</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="num b-rank">#</th>
+              <th scope="col">Matchup</th>
+              <th scope="col" class="num b-wide">Games</th>
+              <th scope="col" class="num b-wide">Expected</th>
+              <th scope="col" class="num b-wide">Scored</th>
+              <th scope="col" class="num" aria-sort="descending">Extra pts</th>
+            </tr>
+          </thead>
+          <tbody id="r-rows"></tbody>
+        </table>
+        <button id="r-more" class="tfoot" type="button" hidden>Show more</button>
+      </div>
+      <p class="b-note">The first player earned more points than their pre-game ratings predicted.
+        A win counts as 1 point and a draw as ½. A <strong>giant killer</strong> was expected to
+        earn less than half the available points. Only clear gaps over 10 or more games qualify.</p>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -197,7 +245,7 @@
     </div>
   </footer>
 
-  <script type="module" src="js/leaderboard-page.js?v=20261103-browse"></script>
+  <script type="module" src="js/leaderboard-page.js?v=20261220-rivalries"></script>
 </body>
 
 </html>

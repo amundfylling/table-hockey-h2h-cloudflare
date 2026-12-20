@@ -1,10 +1,18 @@
 # Table Hockey H2H
 
-Static, zero-runtime head-to-head comparisons for table hockey matchups. The site builds all data at CI time and ships only static files to Cloudflare Pages.
+Table hockey comparisons built from static data on Cloudflare Pages. The browser reads JSON
+compiled at build time. Pages Functions handle link previews, crawler summaries and redirects.
+
+Use the [project wiki](docs/wiki/index.md) to trace a feature, find the code and tests behind a
+statistic, or browse by [tag](docs/wiki/tags.md) or [source file](docs/wiki/sources.md).
+
+Update the affected docs with each code change. Run `python3 docs/wiki/check.py --base HEAD`
+before committing (Python 3.11+). CI checks the full PR or push. See the
+[maintenance guide](docs/wiki/AGENTS.md) for review notes and index generation.
 
 ## Data source
 
-Source of truth lives in the external repo:
+The primary results and profiles come from:
 
 - https://github.com/amundfylling/Scorpion-Scraper-2.0
 
@@ -38,19 +46,26 @@ Raw URLs (overridable via env vars):
 - Joins current world ranking data by `RankingID` / `ID_Player`.
 - Joins tournament level metadata by `TournamentID`.
 - Filters to players with at least `MIN_MATCHES` matches (`50` by default).
+- Keeps games between eligible players in H2H files. Ratings, tournament results and records
+  draw on the wider dataset. See [counting rules](docs/wiki/articles/counts.md).
 - Generates static JSON into `public/data/`:
-  - `players.json` (50+ matches only)
+  - `players.json` (eligible profiles)
   - `tournaments.json`
   - `meta.json` (counts, validation metrics, and source hashes; powers the freshness footer)
   - `h2h/{playerId}.json` (one file per player; opponents nested)
   - `og/{playerId}.json` (compact share metadata for the Pages Function)
-  - `leaderboard.json` (every rated player, best first, for the leaderboard page)
-  - `tournament-list.json` (every tournament with its winner and runner-up, for the tournaments page)
+  - `leaderboard.json` (rated profiles grouped by alias, best first)
+  - `unexpected.json` (ranked pairs for [Most Unexpected Rivalries](docs/wiki/articles/unexpected.md))
+  - `tournament-list.json` (browse rows excluding team events and fragments)
+  - `t/{id % 1000}.json` (tournament details and redirects)
+  - `records.json` and `rivalries.json` (home highlights)
+  - `ithf-tournaments.json` (when calendar links are available)
 
 The build writes a complete sibling staging tree and swaps it into `public/data/` only after every
 artifact succeeds, so an interrupted local build leaves the previous complete dataset available.
 
-No Parquet/CSV source files are stored in this repo, and generated JSON is a build artifact deployed to Pages.
+Full source downloads and generated JSON stay out of Git. A small committed fixture supports
+the [pipeline snapshot](docs/wiki/articles/verification.md).
 
 ## Local run
 
@@ -58,6 +73,7 @@ No Parquet/CSV source files are stored in this repo, and generated JSON is a bui
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+npm ci
 python3 scripts/build_h2h.py
 python3 -m http.server --directory public 8000
 ```
@@ -92,8 +108,8 @@ Required GitHub Secrets:
 - `CLOUDFLARE_PROJECT_NAME`
 
 The GitHub Actions workflow validates pull requests, then builds and deploys the dataset on
-push, daily at 04:00 UTC, or via manual dispatch. The daily run skips the build and deploy when
-every source file matches the one the live site was built from. Before deploying, CI also runs an
+push to main, daily at 04:00 UTC, or via manual dispatch. The daily run can skip the build and
+deploy when source files match and no new pending ITHF event needs checking. CI also runs an
 accessibility check of the main views (`npm ci && npm run a11y`, after the data build).
 
 ## Changing the data source

@@ -14,6 +14,10 @@ Table Hockey H2H helps users quickly answer how two table hockey players have pe
 
 Success means a user can pick two players, understand the overall record, filter to the matches that matter, and inspect the underlying game list without feeling like they are working in a spreadsheet.
 
+Players can also see who beat the pre-game ratings across a rivalry. The Most Unexpected
+Rivalries leaderboard links each pair back to the games. A giant killer can trail on wins,
+so show points earned, points expected and the number of meetings together.
+
 Playoff series context is supported alongside individual games. Playoffs are often best of 3, 5, or 7, so the product distinguishes single-game results from series-level outcomes (Series/Games toggle in the playoff stage) without confusing the core head-to-head view.
 
 ## Brand Personality

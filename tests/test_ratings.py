@@ -117,6 +117,12 @@ class RatingsTest(unittest.TestCase):
         self.assertNotIn("nations", compute_ratings(_frame(games), [1])[1])
 
 
+    def test_pair_points_serialize_losses_as_positive_zero(self):
+        games = [(2, 1, 0, 1, f"2024-01-{day:02d}", 9 + day) for day in range(1, 6)]
+        stats = {}
+        compute_ratings_and_forecasts(_frame(games), [1, 2], pairs=[(2, 1)], pair_stats=stats)
+        self.assertEqual(json.dumps(stats[(2, 1)][1]), "0.0")
+
     def test_pair_stats_compare_results_with_expectations(self):
         games = [
             (1, 2, 3, 1, "2024-01-01", 10),

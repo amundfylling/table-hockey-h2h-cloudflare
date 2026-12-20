@@ -1,3 +1,15 @@
+# Project wiki
+
+Start with [the task index](docs/wiki/index.md) and the article closest to the question.
+Follow its links to the relevant functions and tests. For a known file, use the
+[source index](docs/wiki/sources.md). Verify behavior against the current checkout.
+
+Documentation is part of every code change. Update all affected wiki, project and public
+docs without waiting for a reminder. Before committing or handing back uncommitted edits,
+run `python3 docs/wiki/check.py --base HEAD` from the repository root. Resolve each finding
+and rerun the check. Follow [the maintenance guide](docs/wiki/AGENTS.md) for the full branch
+check, recording why unchanged text remains accurate and adding new sources.
+
 # Project Overview
 
 Table Hockey H2H is a static, zero-runtime head-to-head statistics and matchup comparison dashboard
@@ -16,7 +28,8 @@ exploration interface with zero runtime database queries.
   description, canonical, OG tags) for `/?p1=…&p2=…` views and writes a plain HTML summary with
   JSON-LD for crawlers that do not run scripts (hidden in browsers; `main.js` removes it on
   start), reading only the small `data/og/{id}.json` files; `tournament.js` does the same head
-  work for tournament pages; `h2h/` serves legacy share links.
+  work for tournament pages, `wrapped.js` sets campaign previews, `h2h/` serves legacy share
+  links and `_middleware.js` redirects legacy hosts and IDs.
 * Search: the build writes `public/sitemap.xml` as an index of `public/sitemaps/*.xml` (site
   pages, every player, tournament and pair, at most 50,000 links per file). `public/llms.txt`
   describes the site for AI tools. After each deploy, `scripts/indexnow.py` submits pages whose
@@ -102,7 +115,7 @@ graph TD
         F -->|h2h/ID.json| G
     end
     subgraph Zero-Runtime Client
-        G -->|Fetch JSON via HTTP| H[public/app.js]
+        G -->|Fetch JSON via HTTP| H[public/js/main.js]
         I[public/index.html] --> H
         J[public/styles.css] --> H
     end
@@ -139,6 +152,9 @@ The frontend is vanilla ES modules under `public/js/`, loaded from `index.html` 
   by `functions/tournament.js`).
 * `leaderboard-page.js` - The ratings leaderboard (`leaderboard.html`), from
   `data/leaderboard.json` (`build_leaderboard` in `build_h2h.py`).
+* `rivalries.js` - Most Unexpected Rivalries at `leaderboard.html?view=rivalries`. The build
+  writes `data/unexpected.json`. Keep its eligibility rules aligned with `rivalryEdge` in
+  `insights.js` and the [matchup comparison](docs/wiki/articles/unexpected.md).
 * `tournaments-page.js` - The tournaments browse page (`tournaments.html`), from
   `data/tournament-list.json` (`build_tournament_list` in `tournaments.py`). Both browse pages
   share `browse.js` (compact "fields + rows" JSON, filters kept in the URL).
@@ -159,6 +175,9 @@ The frontend is vanilla ES modules under `public/js/`, loaded from `index.html` 
 * `share.js` - Share image: preview dialog (bottom sheet on phones) with share sheet, copy and
   download, and the data the card shows. `share-card.js` draws the 1080×1350 card from that data.
 * `theme.js` - Dark/light theme + info popovers.
+* `wrapped-page.js` - [2026 Wrapped](docs/wiki/articles/wrapped.md) uses `wrapped.js` for
+  season statistics, `wrapped-story.js` and `wrapped-motion.js` for chapters, and
+  `wrapped-art.js` for posters.
 
 ## Frontend Conventions
 
@@ -236,8 +255,9 @@ standard `unittest` framework.
   errors or failed requests, and runs the search-and-compare flow (`scripts/smoke-check.mjs`).
 * **CI Pipeline Execution**:
   On every pull request and push to `main`, the `build` workflow first runs the `Lint and tests`
-  job (actionlint, ruff, ESLint, JS syntax, the KaTeX freshness check, Node tests, and the Python
-  tests that need no built data, including the pipeline snapshot), so code problems show up in
+  job (documentation checks, actionlint, ruff, ESLint, JS syntax, the KaTeX freshness check,
+  Node tests, and Python tests that need no built data, including the pipeline snapshot),
+  so code problems show up in
   about a minute. The data build waits for it, then runs `test_h2h_*.py` against the built data
   (`Validate H2H data`), the drift check, the smoke check and the accessibility check before
   deploying (the daily cron run skips them when the sources match the live site's `meta.json`).

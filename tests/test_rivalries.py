@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.build_h2h import build_rivalries
+from scripts.build_h2h import build_rivalries, build_unexpected_rivalries
 
 
 def _payload(pid, opponents):
@@ -50,6 +50,31 @@ class RivalriesTest(unittest.TestCase):
 
     def test_top_ranked_is_empty_without_rankings(self):
         self.assertEqual(build_rivalries(self.payloads)["top_ranked"], [])
+
+    def test_unexpected_credits_the_overperformer_once_across_aliases(self):
+        stats = {
+            (1, 2): [40, 22, 31.25, 6],
+            (2, 3): [40, 18, 8.75, 6],
+            (1, 4): [20, 19, 14, 3],
+        }
+        result = build_unexpected_rivalries(
+            stats, {1: "One", 2: "Two", 3: "Three", 4: "Four"},
+            [{"ids": [3, 9, 1]}],
+        )
+        self.assertEqual(result["rivalries"], [[2, 1, 40, 18, 8.75], [1, 4, 20, 19, 14]])
+        self.assertEqual(result["players"][1], {"name": "One", "ids": [1, 3]})
+
+    def test_unexpected_requires_clear_gaps_and_breaks_ties_by_games_then_ids(self):
+        stats = {
+            (1, 2): [9, 9, 2, 1],            # too few meetings
+            (1, 3): [20, 10, 8, 4],          # within normal variation
+            (1, 4): [200, 103, 98, 1],       # only 2.5 percentage points
+            (1, 5): [10, 8, 5, 2],
+            (2, 4): [100, 57, 54, 3],        # exactly three percentage points
+            (2, 3): [100, 42, 39, 3],
+        }
+        result = build_unexpected_rivalries(stats, {i: str(i) for i in range(1, 6)}, [])
+        self.assertEqual([r[:2] for r in result["rivalries"]], [[2, 3], [2, 4], [1, 5]])
 
 
 if __name__ == "__main__":

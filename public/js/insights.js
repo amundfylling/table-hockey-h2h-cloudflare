@@ -380,23 +380,41 @@ export function listNames(names) {
 // size of the gap by how often they met; `clear` uses the same rules as the nation rows.
 export const OPPONENT_MIN_GAMES = 10;
 
+// vs_rating is already aggregated across aliases and all years. Express it from
+// the side that beat expectation, even when that player lost more games than they won.
+export function rivalryEdge(stats) {
+  if (!Array.isArray(stats) || stats.length !== 4 || !stats.every(Number.isFinite)) return null;
+  const [games, points, expected, variance] = stats;
+  if (!Number.isInteger(games) || games < 1 || variance <= 0 ||
+      points < 0 || points > games || expected < 0 || expected > games) return null;
+  const a = points >= expected;
+  const edge = opponentEdge({
+    games, variance,
+    points: a ? points : games - points,
+    expected: a ? expected : Math.round((games - expected) * 100) / 100,
+  }, NATION_Z, NATION_MIN_GAP);
+  const ranked = games >= OPPONENT_MIN_GAMES && edge.clear;
+  return { ...edge, side: a ? "a" : "b", ranked, giant: ranked && edge.expected < games / 2 };
+}
+
+function opponentEdge(entry, z, minGap) {
+  // The build stores points to hundredths. Keep the 3 percentage point cutoff exact.
+  const hundredths = Math.round((entry.points - entry.expected) * 100);
+  const excess = hundredths / 100;
+  const diff = hundredths / entry.games;
+  const zScore = excess / Math.sqrt(Math.max(entry.variance, 1e-9));
+  return {
+    ...entry, excess, diff, z: zScore,
+    score: entry.points / entry.games,
+    expectedScore: entry.expected / entry.games,
+    clear: Math.abs(zScore) >= z && Math.abs(diff) >= minGap,
+  };
+}
+
 export function opponentRatingEdges(entries, { minGames = OPPONENT_MIN_GAMES, limit = 5, z = NATION_Z, minGap = NATION_MIN_GAP } = {}) {
   const pool = (Array.isArray(entries) ? entries : [])
     .filter((entry) => entry && entry.games >= minGames)
-    .map((entry) => {
-      const excess = entry.points - entry.expected;
-      const diff = (excess / entry.games) * 100;
-      const zScore = excess / Math.sqrt(Math.max(entry.variance, 1e-9));
-      return {
-        ...entry,
-        excess,
-        diff,
-        z: zScore,
-        score: entry.points / entry.games,
-        expectedScore: entry.expected / entry.games,
-        clear: Math.abs(zScore) >= z && Math.abs(diff) >= minGap,
-      };
-    });
+    .map((entry) => opponentEdge(entry, z, minGap));
   const over = pool.filter((row) => row.excess > 0).sort((x, y) => y.excess - x.excess).slice(0, limit);
   const under = pool.filter((row) => row.excess < 0).sort((x, y) => x.excess - y.excess).slice(0, limit);
   return { over, under, pool: pool.length, minGames };

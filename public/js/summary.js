@@ -4,6 +4,7 @@ import {
   enrichPlayerRecord,
   formatWorldRank,
   getAliasGroup,
+  getPlayerById,
   getSelectionIds,
 } from "./players.js";
 import {
@@ -21,7 +22,9 @@ import {
   lastName,
   longestStreak,
   monthYear,
+  OPPONENT_MIN_GAMES,
   opponentRecords,
+  rivalryEdge,
 } from "./insights.js";
 
 const DASH = "—";
@@ -165,20 +168,64 @@ function createWho(player, side) {
     popover);
 }
 
-// [win, draw, loss] for player A if they met today: Glicko-2 ratings plus how the pair's
-// earlier meetings went against those ratings, worked out at build time (scripts/ratings.py).
-export function forecastFor(playerA, playerB) {
+// Every alias pairing carries the same career statistics. Use one copy, in A's orientation.
+function pairStats(playerA, playerB, key, length, reverse) {
   const idsA = getAliasGroup(playerA.id);
   const idsB = getAliasGroup(playerB.id);
   for (const a of idsA) {
     for (const b of idsB) {
-      const own = state.playerFileCache.get(a)?.opponents?.[String(b)]?.forecast;
-      if (Array.isArray(own) && own.length === 3) return own;
-      const other = state.playerFileCache.get(b)?.opponents?.[String(a)]?.forecast;
-      if (Array.isArray(other) && other.length === 3) return [other[2], other[1], other[0]];
+      const own = state.playerFileCache.get(a)?.opponents?.[String(b)]?.[key];
+      if (Array.isArray(own) && own.length === length) return own;
+      const other = state.playerFileCache.get(b)?.opponents?.[String(a)]?.[key];
+      if (Array.isArray(other) && other.length === length) return reverse(other);
     }
   }
   return null;
+}
+
+export function forecastFor(playerA, playerB) {
+  return pairStats(playerA, playerB, "forecast", 3, ([win, draw, loss]) => [loss, draw, win]);
+}
+
+export function rivalryFor(playerA, playerB) {
+  return rivalryEdge(pairStats(playerA, playerB, "vs_rating", 4,
+    ([games, points, expected, variance]) =>
+      [games, games - points, Math.round((games - expected) * 100) / 100, variance]));
+}
+
+function createRivalry() {
+  const edge = rivalryFor(state.playerA, state.playerB);
+  if (!edge) return null;
+  const { games, points, expected, excess, giant, ranked, side } = edge;
+  const player = side === "a" ? state.playerA : state.playerB;
+  const title = giant ? "Giant killer" : ranked ? "Above expectations" : "Against the ratings";
+  const small = games < OPPONENT_MIN_GAMES;
+  const scope = [state.playerA, state.playerB].some((p) => getAliasGroup(p.id).length > 1)
+    ? "All years and profiles" : "All years";
+  const text = giant && points < games / 2
+    ? " trails on wins but earned " : giant ? " was the underdog overall and earned " : " earned ";
+  const params = new URLSearchParams({ view: "rivalries" });
+  if (ranked) {
+    // The leaderboard displays the lowest eligible ID in each alias group.
+    const names = [state.playerA, state.playerB].map((p) =>
+      getPlayerById(getAliasGroup(p.id)[0])?.name || p.name);
+    params.set("q", names.join(" "));
+  }
+  return el("section", { class: "rivalry-edge", dataset: { side }, "aria-label": title },
+    el("div", { class: "edge-copy" },
+      el("div", { class: "eyebrow" }, title, " · ", scope),
+      el("p", {}, el("strong", {}, player.name), text,
+        el("strong", {}, formatNumber(points)), points === 1 ? " point" : " points",
+        " in ", formatNumber(games), games === 1 ? " game. " : " games. ",
+        "The pre-game ratings predicted ", el("strong", {}, expected.toFixed(2)), "."),
+      el("div", { class: "edge-note" },
+        small ? `Rankings start at ${OPPONENT_MIN_GAMES} games. ` :
+          ranked ? "A win earns 1 point, a draw ½. " : "No clear difference from the ratings. ",
+        el("a", { href: `leaderboard.html?${params}` },
+          ranked ? "See this rivalry’s rank →" : "Most Unexpected Rivalries →"))),
+    el("div", { class: "edge-total" },
+      el("b", {}, excess ? `+${excess.toFixed(2)}` : "0.00"),
+      el("span", {}, "extra pts")));
 }
 
 export function currentForecast() {
@@ -537,7 +584,7 @@ export function renderSummary(items) {
   closePlayerSwitcher();
   const slot = document.getElementById("forecast-slot");
   const forecast = single ? null : createForecast(slot.querySelector("details")?.open);
-  slot.replaceChildren(...(forecast ? [forecast] : []));
+  slot.replaceChildren(...[single ? null : createRivalry(), forecast].filter(Boolean));
   if (single) {
     elements.summaryHero.replaceChildren(createPlayerStats(items, summary));
     elements.summaryGrid.replaceChildren();

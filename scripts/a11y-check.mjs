@@ -53,6 +53,7 @@ function pickViews() {
     ["changelog", "./changelog.html"],
     ["guide", "./guide.html"],
     ["leaderboard", "./leaderboard.html"],
+    ["unexpected rivalries", "./leaderboard.html?view=rivalries"],
     ["tournaments", "./tournaments.html"],
     ["not found", "./404.html"],
   ];

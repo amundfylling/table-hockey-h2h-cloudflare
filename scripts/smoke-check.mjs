@@ -25,6 +25,7 @@ function pickData() {
   const rivalries = readJson("rivalries.json");
   const top = rivalries.most_played[0];
   const leaderboard = readJson("leaderboard.json");
+  const unexpected = readJson("unexpected.json");
   const leader = Object.fromEntries(leaderboard.fields.map((f, i) => [f, leaderboard.players[0][i]]));
   const list = readJson("tournament-list.json");
   const field = (row, name) => row[list.fields.indexOf(name)];
@@ -40,6 +41,7 @@ function pickData() {
   return {
     top,
     leader,
+    unexpected,
     tournament: {
       id: field(tournament, "id"),
       name: field(tournament, "name"),
@@ -51,7 +53,8 @@ function pickData() {
 }
 
 function views(data) {
-  const { top, leader, tournament, latestTournament } = data;
+  const { top, leader, tournament, latestTournament, unexpected } = data;
+  const first = unexpected.rivalries[0];
   return [
     { name: "home", path: "./", texts: [top.p1.name, top.p2.name] },
     { name: "wrapped", path: "./wrapped.html", texts: ["Find your Wrapped"] },
@@ -75,6 +78,12 @@ function views(data) {
       title: tournament.name.slice(0, 20),
     },
     { name: "leaderboard", path: "./leaderboard.html?all=1", texts: [leader.name], digits: [String(leader.rating)] },
+    {
+      name: "unexpected rivalries", path: "./leaderboard.html?view=rivalries",
+      giant: unexpected.rivalries.find((row) => row[4] < row[2] / 2),
+      texts: first ? [unexpected.players[first[0]].name, unexpected.players[first[1]].name,
+        `+${(first[3] - first[4]).toFixed(2)}`] : ["No rivalries"],
+    },
     { name: "tournaments", path: "./tournaments.html", texts: [latestTournament] },
     { name: "ratings", path: "./ratings.html", texts: ["Glicko"] },
     { name: "changelog", path: "./changelog.html", texts: [] },
@@ -138,6 +147,25 @@ async function checkView(context, base, view) {
     if (view.title) {
       const title = await page.title();
       if (!title.includes(view.title)) problems.push(`title "${title}" lacks "${view.title}"`);
+    }
+    if (view.giant) {
+      const [a, b, , points, expected] = view.giant;
+      await page.locator('[data-giants="1"]').click();
+      const first = page.locator("#r-rows a").first();
+      const href = await first.getAttribute("href");
+      const target = new URL(href, page.url());
+      if (target.searchParams.get("p1") !== String(a) || target.searchParams.get("p2") !== String(b)) {
+        problems.push("giant killer filter opened the wrong pair");
+      }
+      await first.click();
+      const card = page.locator('.rivalry-edge[aria-label="Giant killer"][data-side="a"]');
+      await card.waitFor({ timeout: TIMEOUT });
+      if (await card.locator(".edge-total b").textContent() !== `+${(points - expected).toFixed(2)}`) {
+        problems.push("matchup and leaderboard disagree about extra points");
+      }
+      await card.locator("a").click();
+      await page.locator(`#r-rows a[href="${href}"]`).waitFor({ timeout: TIMEOUT });
+      if (!await page.locator("#r-query").inputValue()) problems.push("rank link lost the names");
     }
     if (view.name === "wrapped") {
       await page.locator("#player-a").fill("Rainers Kalniņš");

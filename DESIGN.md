@@ -157,6 +157,10 @@ The palette is a restrained sports-stat palette: warm rink neutrals, one puck-or
 
 The system uses solid card surfaces, `1px` borders, and soft ambient shadows. Elevation should separate functional regions, not decorate every element: no cards nested inside cards, no tinted boxes around charts, and no backdrop blur.
 
+**Points above expectation.** Keep the all-years comparison beside the forecast. The extra
+points use the credited player's color and name. In the rivalry table, list that player first
+and keep the numeric gap visible on phones alongside a short bar scaled to the overall leader.
+
 **The One Result Rule.** A matchup's headline record appears once, in the hero scoreboard at the top of the summary card. Everything else (stat bars, biggest wins, form) supports it rather than repeating it.
 
 ### Shadow Vocabulary

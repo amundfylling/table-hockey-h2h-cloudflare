@@ -4887,6 +4887,76 @@ button.rrow:hover {
   margin-top: 8px;
 }
 
+.rivalry-edge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 24px;
+  align-items: center;
+  margin-top: 20px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.edge-copy p {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+.edge-note,
+.edge-total span {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.edge-note a,
+.b-note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.edge-total {
+  text-align: right;
+}
+
+.edge-total b {
+  display: block;
+  font: 600 var(--fs-2xl)/1 var(--num);
+  color: var(--a);
+}
+
+.rivalry-edge[data-side="b"] .edge-total b {
+  color: var(--b-text);
+}
+
+@media (max-width: 600px) {
+  .rivalry-edge {
+    padding: 14px;
+    gap: 8px;
+  }
+  .edge-copy {
+    display: contents;
+  }
+  .edge-total {
+    grid-area: 1 / 2;
+  }
+  .edge-total b {
+    font-size: var(--fs-xl);
+  }
+  .edge-copy p,
+  .edge-note {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .edge-note a {
+    display: block;
+    width: fit-content;
+    padding-top: 4px;
+  }
+}
+
 .forecast {
   margin-top: 20px;
   font-size: 14px;
@@ -8568,6 +8638,79 @@ body.share-open {
 }
 
 /* ── Browse pages (leaderboard.html, tournaments.html) ───────────── */
+.leaderboard-views {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--line-2);
+  margin: 18px 0 24px;
+}
+
+.leaderboard-views a {
+  padding: 10px 0;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+
+.leaderboard-views a:is(:hover, [aria-current]) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.rivalries-table .b-player a {
+  display: inline-block;
+  padding-block: 3px;
+}
+
+.r-opponent {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.r-giant {
+  margin-left: 12px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--a);
+}
+
+.r-extra {
+  width: 18%;
+  color: var(--a);
+}
+
+.r-track {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.r-track span {
+  display: block;
+  height: 100%;
+  background: var(--a);
+}
+
+@media (max-width: 760px) {
+  .leaderboard-views {
+    gap: 16px;
+    align-items: end;
+  }
+  .r-opponent,
+  .r-giant {
+    display: block;
+    margin-left: 0;
+  }
+  .rivalries-table .b-player a {
+    display: block;
+  }
+}
+
 .b-controls {
   display: flex;
   flex-wrap: wrap;

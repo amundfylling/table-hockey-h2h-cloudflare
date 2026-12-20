@@ -2345,6 +2345,50 @@ def write_sitemaps(files: Dict[str, str], public_dir: Path = PUBLIC_DIR) -> None
         (public_dir / path).write_text(text, encoding="utf-8")
 
 
+def build_unexpected_rivalries(pair_stats, player_names, alias_groups):
+    """One row per clear rating gap, with the player above expectation first.
+
+    Each alias pairing carries the same career totals, even when only one of its games
+    was played under those IDs. Link every eligible alias and count those totals once.
+    """
+    groups = {}
+    for group in alias_groups:
+        ids = sorted(pid for pid in group["ids"] if pid in player_names)
+        for pid in ids:
+            groups[pid] = ids
+
+    players = {}
+    rows = {}
+    for (a, b), (games, points, expected, variance) in pair_stats.items():
+        # Same minimum and clear-gap rules as opponentRatingEdges in insights.js.
+        # Compare in hundredths so a gap right on 3 percentage points qualifies.
+        delta = round((points - expected) * 100)
+        if (games < 10 or variance <= 0 or abs(delta) < 3 * games
+                or abs(delta) / 100 < 1.645 * variance ** 0.5):
+            continue
+        if delta < 0:
+            a, b = b, a
+            points, expected = games - points, round(games - expected, 2)
+        first = groups.get(a, [a])
+        second = groups.get(b, [b])
+        key = (first[0], second[0])
+        if key in rows or key[0] == key[1]:
+            continue
+        for ids in (first, second):
+            players[ids[0]] = {"name": player_names[ids[0]], "ids": ids}
+        rows[key] = [*key, games, points, expected]
+
+    def order(row):
+        a, b, games, points, expected = row
+        return (-round(points - expected, 2), -games, a, b)
+
+    return {
+        "fields": ["a", "b", "games", "points", "expected"],
+        "players": players,
+        "rivalries": sorted(rows.values(), key=order),
+    }
+
+
 def _rivalry_entry(payload: dict, opponent: dict) -> dict:
     summary = opponent["summary"]
     return {
@@ -3084,13 +3128,18 @@ def main() -> int:
         player_info={int(player["id"]): player for player in players},
     )
     write_json(DATA_STAGING_DIR / "rivalries.json", build_rivalries(player_payloads, players))
+    aliases = load_alias_group_records()
+    write_json(
+        DATA_STAGING_DIR / "unexpected.json",
+        build_unexpected_rivalries(pair_stats, player_names, aliases),
+    )
     write_json(
         DATA_STAGING_DIR / "leaderboard.json",
         build_leaderboard(
             players,
             player_ratings,
             build_now().date().isoformat(),
-            load_alias_group_records(),
+            aliases,
         ),
     )
 

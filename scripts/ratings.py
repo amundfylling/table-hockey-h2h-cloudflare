@@ -291,8 +291,11 @@ def compute_ratings_and_forecasts(
         edge = (total if a < b else -total) / (meetings + H2H_PRIOR_GAMES)
         if pair_stats is not None and meetings:
             expected = expected_low if a < b else meetings - expected_low
+            # Reconstruct the actual score in exact half-points. Tiny cancellation errors
+            # after a run of losses can otherwise serialize zero as -0.0 on some platforms.
+            half_points = round(2 * (expected + (total if a < b else -total)))
             pair_stats[(int(pair[0]), int(pair[1]))] = [
-                int(meetings), round(expected + (total if a < b else -total), 2),
+                int(meetings), half_points / 2,
                 round(expected, 2), round(variance, 2),
             ]
         x = _g(math.sqrt(rd_today(a) ** 2 + rd_today(b) ** 2)) * (mu[a] - mu[b])

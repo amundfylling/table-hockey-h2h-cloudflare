@@ -134,6 +134,7 @@ def summarize(public: Path) -> dict:
         "leaderboard": _load(data / "leaderboard.json"),
         "records": _load(data / "records.json"),
         "rivalries": _load(data / "rivalries.json"),
+        "unexpected": _load(data / "unexpected.json"),
         "tournaments [id, name, date, games, goals, champion, runner_up, group sizes, playoff series, upsets]":
             tournament_rows,
         "tournament_list": _load(data / "tournament-list.json")["tournaments"],

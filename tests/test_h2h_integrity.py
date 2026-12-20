@@ -82,6 +82,7 @@ class BuiltDataIntegrityTest(unittest.TestCase):
         pair_sides = {}
         cls.ratings = {}
         cls.pair_totals = {}
+        cls.pair_stats = {}
         cls.total_games = 0
         tomorrow = (date.today() + timedelta(days=1)).isoformat()
         for player_id in sorted(cls.player_ids):
@@ -100,6 +101,9 @@ class BuiltDataIntegrityTest(unittest.TestCase):
             for key, opponent in payload.get("opponents", {}).items():
                 opponent_id = int(key)
                 where = (player_id, opponent_id)
+                stats = opponent.get("vs_rating")
+                if stats and stats[0] >= 10:
+                    cls.pair_stats[where] = stats
                 if opponent_id == player_id:
                     problems.add("player listed as own opponent", where)
                 if opponent_id not in cls.player_ids:
@@ -257,6 +261,35 @@ class BuiltDataIntegrityTest(unittest.TestCase):
             if len(rated) > 1:
                 problems.append(f"alias group {group} has different ratings {sorted(rated)}")
         self.assertFalse(problems, "\n".join(problems[:MAX_EXAMPLES]))
+
+    def test_unexpected_rivalries_match_the_player_files(self):
+        listing = _load(DATA_DIR / "unexpected.json")
+        self.assertEqual(listing["fields"], ["a", "b", "games", "points", "expected"])
+        aliases = {}
+        for group in self.alias_groups:
+            ids = sorted(self.player_ids.intersection(group))
+            for pid in ids:
+                aliases[pid] = ids
+        for key, player in listing["players"].items():
+            pid = int(key)
+            self.assertIn(pid, self.player_ids)
+            self.assertEqual(player["ids"], aliases.get(pid, [pid]))
+            self.assertEqual(pid, player["ids"][0])
+
+        expected_rows = set()
+        for (a, b), (games, points, expected, variance) in self.pair_stats.items():
+            gap = round(points - expected, 2)
+            if variance <= 0 or gap < 1.645 * variance ** 0.5 or gap * 100 + 1e-9 < 3 * games:
+                continue
+            expected_rows.add((aliases.get(a, [a])[0], aliases.get(b, [b])[0],
+                               games, points, expected))
+        rows = listing["rivalries"]
+        self.assertEqual(set(listing["players"]), {str(pid) for row in rows for pid in row[:2]})
+        self.assertEqual(len(rows), len(expected_rows))
+        self.assertEqual(len(rows), len({tuple(sorted(row[:2])) for row in rows}))
+        for row in rows:
+            self.assertIn(tuple(row), expected_rows)
+        self.assertEqual(rows, sorted(rows, key=lambda r: (-round(r[3] - r[4], 2), -r[2], *r[:2])))
 
     def test_rivalries_match_the_player_files(self):
         rivalries = _load(DATA_DIR / "rivalries.json")

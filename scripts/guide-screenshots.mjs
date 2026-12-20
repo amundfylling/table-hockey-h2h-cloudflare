@@ -68,6 +68,7 @@ const FIGURES = [
       [".stage-card", { desk: [0, 0.5, -18, 0], phone: [0, 0.5] }],
       ["#more-filters-toggle", [1, 0]],
       ["#share-image-btn", [1, 0]],
+      [".rivalry-edge", { desk: [0, 0.5, -18, 0], phone: [0, 0.5] }],
     ],
   },
   {
@@ -154,6 +155,7 @@ const FIGURES = [
       ["#b-active-label + *, [aria-labelledby=b-active-label]", [1, 0]],
       ["#b-min-games", [1.0, 0.5]],
       ["#b-table-wrap thead th:nth-child(3), #b-table-wrap tbody tr:first-child", { desk: [1, 0.5, 14, 0], phone: [0, 0.5] }],
+      ["#rivalries-link", { desk: [1, 0.5, 16, 0], phone: [1, 0] }],
     ],
   },
   {

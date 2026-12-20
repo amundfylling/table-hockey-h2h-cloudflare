@@ -38,6 +38,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The documentation check compares the merge tree or push with its base.
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -47,6 +50,13 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
+
+      - name: Check documentation coverage and wiki links
+        env:
+          DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD' }}
+        run: |
+          python3 -m unittest discover -s docs/wiki -p 'test_*.py'
+          python3 docs/wiki/check.py --base "$DOCS_BASE"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

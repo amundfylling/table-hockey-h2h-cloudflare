@@ -1,0 +1,31 @@
+# Articles get their dependencies from their own Markdown links.
+# These extra mappings cover active documents that live outside the article collection.
+# Patterns are repository-relative. * also matches subdirectories.
+[documents]
+"README.md" = [
+  "scripts/build_h2h.py", "scripts/download.py", "scripts/ithf_match.py",
+  "requirements*.txt", "package.json", "wrangler.toml", ".github/workflows/*", "docs/wiki/check.py",
+]
+"AGENTS.md" = [
+  "scripts/*", "functions/*", "public/js/*", "public/*.html", "public/*.css",
+  "package.json", "requirements*.txt", ".github/workflows/*", "docs/wiki/check.py",
+]
+"PRODUCT.md" = ["public/index.html", "public/js/main.js", "public/js/series.js",
+  "public/js/filters.js", "public/js/summary.js", "public/js/typeahead.js"]
+"DESIGN.md" = ["public/*.css", "public/index.html", "public/js/theme.js",
+  "public/js/charts.js", "public/js/summary.js", "public/js/table.js", "public/js/filters.js"]
+"public/llms.txt" = [
+  "scripts/build_h2h.py", "scripts/tournaments.py", "scripts/ratings.py",
+  "functions/*", "public/js/url-state.js", "public/*.html",
+]
+"public/ratings.html" = ["scripts/ratings.py", "scripts/render-math.mjs",
+  "public/js/forecast.js", "public/js/ratings-page.js"]
+"public/guide.html" = ["public/js/*", "public/*.css", "public/*.html",
+  "scripts/guide-screenshots.mjs", "scripts/ratings.py", "scripts/tournaments.py",
+  "scripts/build_h2h.py"]
+"public/changelog.html" = [
+  "public/js/*", "public/*.css", "public/*.html", "functions/*", "scripts/build_h2h.py",
+  "scripts/ratings.py", "scripts/stage_fixes.py", "scripts/tournaments.py", "scripts/ithf_match.py",
+]
+"docs/wiki/AGENTS.md" = ["docs/wiki/check.py", "docs/wiki/coverage.toml",
+  "docs/wiki/test_check.py", ".github/workflows/*"]

@@ -3999,6 +3999,38 @@
       }
     ]
   },
+  "unexpected": {
+    "fields": [
+      "a",
+      "b",
+      "games",
+      "points",
+      "expected"
+    ],
+    "players": {
+      "3977": {
+        "name": "Daniel Biloglav",
+        "ids": [
+          3977
+        ]
+      },
+      "4286": {
+        "name": "Peter Enderborg",
+        "ids": [
+          4286
+        ]
+      }
+    },
+    "rivalries": [
+      [
+        3977,
+        4286,
+        10,
+        9.0,
+        6.57
+      ]
+    ]
+  },
   "tournaments [id, name, date, games, goals, champion, runner_up, group sizes, playoff series, upsets]": [
     [493844175, "Tornaligan 99 2017/18", "2017-10-18", 108, 630, 2414, 1231, [10], 5, 0],
     [2215, "moved to", 491683938],
@@ -4043,7 +4075,8 @@
     "data/rivalries.json": "c520850225fc7aed",
     "data/tournament-list.json": "e4996c4e07d8816c",
     "data/tournaments.json": "06d2957ca981d539",
-    "data/h2h/ (235 files)": "688be9b69cc2b513",
+    "data/unexpected.json": "719576cda4e6de2b",
+    "data/h2h/ (235 files)": "669ea7fba918e8f4",
     "data/og/ (235 files)": "bcc76bea1af458e3",
     "data/t/ (17 files)": "1083f3203bca9d29",
     "sitemaps (5 files)": "69ba055398b50c32"

@@ -4,6 +4,7 @@
 // sharing.
 import { el } from "./dom.js";
 import { initChrome } from "./chrome.js";
+import { initRivalries } from "./rivalries.js";
 import { getCountryFlag } from "./players.js";
 import { decodeHtmlEntities, debounce, formatDate, formatNumber } from "./utils.js";
 import { fillSelect, matchesQuery, PAGE_SIZE, readParams, rowsFromTable, writeParams } from "./browse.js";
@@ -235,6 +236,10 @@ function bind() {
 
 async function init() {
   initChrome();
+  if (readParams().get("view") === "rivalries") {
+    await initRivalries();
+    return;
+  }
   readState();
   bind();
   const main = $("main");
