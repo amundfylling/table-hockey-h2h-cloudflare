@@ -13,10 +13,11 @@ import {
   getTournamentLevelKey,
   toNumber,
   normalizeText,
+  plural,
 } from "./utils.js";
 import { formatSeriesLength, formatSeriesScore } from "./series.js";
 import { buildGameContext } from "./game-context.js";
-import { lastName } from "./insights.js";
+import { shortNames } from "./names.js";
 import { el } from "./dom.js";
 import { getAliasGroup } from "./players.js";
 
@@ -345,10 +346,6 @@ function gameRoundFormat(match) {
   return parts.length ? parts.join(" / ") : "-";
 }
 
-function plural(count, word) {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
-
 function sourceLinkLabel(url) {
   try {
     const host = new URL(url).hostname.replace(/^www\./, "");
@@ -414,8 +411,10 @@ export function createGameDetailPanel(match) {
     ? state.baseMatches.filter((game) => opponentIds.has(String(game.opponent_id)))
     : state.baseMatches;
   const context = buildGameContext(match, pool);
-  const nameA = lastName(displayName(state.playerA?.name)) || "Player A";
-  const nameB = lastName(displayName(isSingle ? match.opponent_name : state.playerB?.name)) || "Player B";
+  const [nameA, nameB] = shortNames(
+    displayName(state.playerA?.name) || "Player A",
+    displayName(isSingle ? match.opponent_name : state.playerB?.name) || "Player B"
+  );
   const panel = el("div", { class: "game-ctx" });
 
   if (context) {
@@ -744,7 +743,7 @@ export function updatePagination(total) {
 }
 
 export function formatMatchCountText(start, end, total) {
-  return `Showing ${start + 1}–${end} of ${formatNumber(total)} games`;
+  return `Showing ${start + 1}–${end} of ${plural(total, "game")}`;
 }
 
 export function initPagination() {

@@ -50,6 +50,7 @@ import {
   getUrlSelection,
   clearUrlSelection,
   setHistoryPushEnabled,
+  urlLeftView,
 } from "./url-state.js";
 import {
   renderRecent,
@@ -70,7 +71,7 @@ import { renderTournaments } from "./tournaments.js";
 import {
   renderForm,
   resetFormPresentation,
-} from "./form.js?v=20260801-generational-run-v3";
+} from "./form.js";
 import { renderCharts } from "./charts.js";
 import {
   renderTable,
@@ -84,6 +85,8 @@ import { getAliasGroup } from "./players.js";
 // Global functions that were in app.js
 let compareRequestToken = 0;
 let activeCompareController = null;
+// Whether the view that failed to load came with its settings in the URL, for "Try again".
+let failedFromUrl = false;
 
 function abortActiveComparison() {
   if (activeCompareController) activeCompareController.abort();
@@ -266,7 +269,7 @@ export function updateView() {
     }
     if (elements.filterEmptyCopy) {
       elements.filterEmptyCopy.textContent = stageHasNoData
-        ? "This matchup has no games in the selected stage."
+        ? `${isSinglePlayerMode() ? "This player" : "This matchup"} has no games in the selected stage.`
         : "Try another stage or clear the active filters.";
     }
     if (elements.clearFiltersBtn) {
@@ -555,6 +558,7 @@ export async function handleCompare(options = {}) {
   } catch (err) {
     if (currentToken !== compareRequestToken) return;
     console.error(err);
+    failedFromUrl = Boolean(options.restoreUrlState);
     setLoading(false);
     renderIdleState("error");
     setStatus(isSingle ? "Failed to load player stats." : "Failed to load matchup.");
@@ -645,8 +649,8 @@ export function handleCopyLink() {
   }
 
   if (navigator.clipboard) {
+    // Left enabled, since a disabled button drops the keyboard focus it has.
     copyLinkBusy = true;
-    btn.disabled = true;
     btn.setAttribute("aria-busy", "true");
     navigator.clipboard.writeText(link).then(
       () => {
@@ -810,7 +814,14 @@ export async function loadPlayers() {
 async function onPlayerASelected(player) {
   if (!player || !player.id) return;
   clearInputPlayer(elements.playerB, elements.listB);
-  resetCurrentResults({ keepPlayerA: true, cancelOpponents: true, message: "" });
+  // The old view is gone from the screen, so the address and the saved view must not name it.
+  resetCurrentResults({
+    keepPlayerA: true,
+    cancelOpponents: true,
+    clearUrl: true,
+    clearStoredSelection: true,
+    message: "",
+  });
   updateFinderPrompt();
   await loadOpponentsForPlayer(player.id, player.ids || [player.id], null);
   // The opponent box is disabled while the opponent list loads.
@@ -966,6 +977,7 @@ export async function init() {
           clearUrl: true,
           message: "Selection cleared.",
         });
+        if (focusWasLost()) elements.playerA.focus();
       } else {
         const idA = resolvePlayerId(elements.playerA);
         const idsA = getSelectionIds(elements.playerA);
@@ -993,20 +1005,24 @@ export async function init() {
     elements.clearFiltersBtn.addEventListener("click", () => {
       if (state.stageTab !== "overall" && getActiveItems().length === 0) {
         setStageTab("overall");
+        if (focusWasLost()) elements.headline?.focus({ preventScroll: true });
         return;
       }
       resetFilters();
       state.page = 1;
       updateView();
+      if (focusWasLost()) elements.headline?.focus({ preventScroll: true });
     });
   }
   if (elements.retryBtn) {
-    elements.retryBtn.addEventListener("click", () => {
+    elements.retryBtn.addEventListener("click", async () => {
       if (!state.players.length) {
         window.location.reload();
         return;
       }
-      handleCompare();
+      // A shared or restored view keeps its stage and filters.
+      await handleCompare({ restoreUrlState: failedFromUrl });
+      if (focusWasLost()) elements.headline?.focus({ preventScroll: true });
     });
   }
 
@@ -1016,7 +1032,7 @@ export async function init() {
   });
   initFilters(updateView);
   initTable(updateView);
-  initOpponents({ onCompare: handleCompare });
+  initOpponents();
   initTabs();
   initModeToggle();
   initScoreBug();
@@ -1097,6 +1113,8 @@ export async function init() {
   }
   setHistoryPushEnabled(true);
   window.addEventListener("popstate", () => {
+    // The skip link's "#main" also lands here; the view on screen is still the right one.
+    if (getUrlSelection() && !urlLeftView()) return;
     restoreFromHistory().catch((err) => console.error(err));
   });
 

@@ -1,4 +1,4 @@
-import { getChronologicalItems } from "./form.js?v=20260801-generational-run-v3";
+import { getChronologicalItems } from "./form.js";
 import { opponentRecords } from "./insights.js";
 import { formatDate } from "./utils.js";
 

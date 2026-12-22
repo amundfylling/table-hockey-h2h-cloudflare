@@ -1,10 +1,17 @@
+// Letters that Unicode does not split into a base letter and an accent, so NFD leaves them.
+const PLAIN_LETTERS = {
+  ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d", ð: "d", ł: "l", ı: "i", þ: "th",
+};
+
+// Lower case without accents, so "Oystein" finds "Øystein" and "Kalnins" finds "Kalniņš".
 export function normalizeText(text) {
   if (!text) return "";
   return text
     .toString()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/[øæœßđðłıþ]/g, (letter) => PLAIN_LETTERS[letter]);
 }
 
 export function decodeHtmlEntities(value) {
@@ -120,6 +127,16 @@ export function formatNumber(value) {
   const num = Number(value);
   if (!Number.isFinite(num)) return String(value ?? "");
   return numberFormat.format(num);
+}
+
+// "1 game", "1,783 games", "2 losses" (the plural is the word plus s unless given).
+export function plural(count, one, many = `${one}s`) {
+  return `${formatNumber(count)} ${Number(count) === 1 ? one : many}`;
+}
+
+// A count of whatever the view lists: "1 game", "12 games", "1 series", "12 series".
+export function countItems(count, series = false) {
+  return series ? plural(count, "series", "series") : plural(count, "game");
 }
 
 // One date style site-wide: "2021-12-05" -> "5 Dec 2021".

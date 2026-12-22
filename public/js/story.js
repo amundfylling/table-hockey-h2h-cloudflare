@@ -6,13 +6,13 @@ import { state, isSeriesMode, isSinglePlayerMode } from "./state.js";
 import { getAliasGroup, getPlayerById } from "./players.js";
 import {
   groupTournaments,
-  lastName,
   nationEdges,
   opponentRecords,
   scorelineGrid,
   seasonsOf,
 } from "./insights.js";
-import { getChronologicalItems } from "./form.js?v=20260801-generational-run-v3";
+import { getChronologicalItems } from "./form.js";
+import { shortNames } from "./names.js";
 import { matchupStory, playerStory } from "./story-lines.js";
 import { opponentRatingEdges } from "./insights.js";
 import { ratingEdgeEntries } from "./charts.js";
@@ -54,8 +54,7 @@ function ratingOf(playerId) {
   return null;
 }
 
-// `names` lets the share image pass shorter names when both players share a surname.
-export function storyFindings(items, names = {}) {
+export function storyFindings(items) {
   const ordered = getChronologicalItems(items);
   const series = isSeriesMode();
   const seasons = seasonsOf(items);
@@ -73,8 +72,8 @@ export function storyFindings(items, names = {}) {
   }
   return matchupStory({
     ordered,
-    nameA: names.nameA || state.playerA.name,
-    nameB: names.nameB || state.playerB.name,
+    nameA: state.playerA.name,
+    nameB: state.playerB.name,
     series,
     // Tournaments are always grouped from games, as in the Tournaments section.
     tournaments: groupTournaments(series ? items.flatMap((item) => item.games || []) : items),
@@ -165,7 +164,7 @@ function setBarOpen(open) {
 
 function title() {
   if (isSinglePlayerMode()) return state.playerA?.name || "";
-  return `${lastName(state.playerA?.name)} vs ${lastName(state.playerB?.name)}`;
+  return shortNames(state.playerA?.name, state.playerB?.name).join(" vs ");
 }
 
 // Called before the charts render so they measure the narrower column.

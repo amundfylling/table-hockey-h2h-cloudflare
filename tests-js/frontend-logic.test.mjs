@@ -26,7 +26,7 @@ const {
   allowsGenerationalMotion,
   getCurrentWinStreak,
   getStreakPresentation,
-} = await import("../public/js/form.js?v=20260801-generational-run-v3");
+} = await import("../public/js/form.js");
 
 function resultItem(ts, result, extra = {}) {
   return {

@@ -1,3 +1,5 @@
+import { decodeHtmlEntities, plural } from "../../public/js/utils.js";
+
 const H2H_PATH_RE = /^\/h2h\/([1-9]\d{0,9})\/([1-9]\d{0,9})(?:\/index\.html|\/)?$/;
 
 export async function onRequest(context) {
@@ -43,7 +45,7 @@ export async function onRequest(context) {
       return redirectNoStore(url.origin);
     }
     if (data.player.name) {
-      player1Name = data.player.name;
+      player1Name = decodeHtmlEntities(data.player.name);
     }
 
     const oppData = data.opponents && data.opponents[p2];
@@ -51,7 +53,7 @@ export async function onRequest(context) {
       return redirectNoStore(`${url.origin}/?p1=${p1}`);
     }
     if (oppData.player && oppData.player.name) {
-      player2Name = oppData.player.name;
+      player2Name = decodeHtmlEntities(oppData.player.name);
     }
 
     const summary = oppData.summary;
@@ -60,7 +62,7 @@ export async function onRequest(context) {
       const d = summary.draws ?? 0;
       const l = summary.wins_opponent ?? 0;
       const n = summary.total_matches ?? 0;
-      description = `${w}-${d}-${l} record over ${n} games`;
+      description = `${w}-${d}-${l} record over ${plural(n, "game")}`;
     }
   } catch (error) {
     console.error("Error fetching H2H static data:", error);

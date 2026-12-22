@@ -18,6 +18,16 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// Redraws part of a page without losing the keyboard's place: when the control that had focus
+// is replaced, focus moves to the new control with the same data-key.
+export function keepFocus(container, draw) {
+  const active = document.activeElement;
+  const key = active && container?.contains(active) ? active.dataset.key : null;
+  draw();
+  if (!key || active.isConnected) return;
+  container.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+}
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // Inline icon from a few path strings (24px viewBox, stroked).

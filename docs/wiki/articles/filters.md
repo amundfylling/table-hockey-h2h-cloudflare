@@ -22,6 +22,8 @@ opponent. `createSeriesFromMatches` compares game wins. The absolute difference 
 series counts wins, so a one-goal check must inspect its games. `best_of` is inferred
 from wins and observed length, which can be ambiguous for incomplete series.
 
+If a view opened from an address fails to load, "Try again" restores its settings from there.
+
 ## Adding a shareable filter
 
 - Add the control to [index.html](../../../public/index.html) and its reference and default to state.

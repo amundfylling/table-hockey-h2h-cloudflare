@@ -53,6 +53,17 @@ test("valid share routes use compact metadata and escape generated HTML", async 
   }
 });
 
+test("a share preview for a single game does not say 1 games", async () => {
+  const { context: requestContext } = context("/h2h/1/2", {
+    payload: {
+      ...payload,
+      opponents: { 2: { summary: { wins_player: 1, draws: 0, wins_opponent: 0, total_matches: 1 } } },
+    },
+  });
+  const html = await (await onRequest(requestContext)).text();
+  assert.match(html, /1-0-0 record over 1 game"/);
+});
+
 test("HEAD and unsupported methods have correct response semantics", async () => {
   const head = context("/h2h/1/2", { method: "HEAD" });
   const headResponse = await onRequest(head.context);

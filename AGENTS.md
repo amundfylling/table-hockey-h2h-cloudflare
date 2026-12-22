@@ -141,7 +141,10 @@ The frontend is vanilla ES modules under `public/js/`, loaded from `index.html` 
   data-freshness footer, copy link.
 * `state.js` - Shared mutable state, the `elements` DOM registry, localStorage helpers, mode helpers.
 * `constants.js` - Table column definitions, URL param keys, inline SVGs, country flags.
-* `utils.js` - Pure helpers (text/date/stage normalization, HTML escaping).
+* `utils.js` - Pure helpers (text/date/stage normalization, HTML escaping, counted words:
+  `plural(1, "game")`).
+* `names.js` - Short player names: `lastName`, and `shortNames` for the two sides of a matchup,
+  which falls back to first names when both share a surname.
 * `data.js` - JSON fetching, matchup/player/opponents loaders.
 * `players.js` - Player record helpers, input selection state, alias/ID resolution.
 * `typeahead.js` - Player search dropdowns (combobox ARIA pattern).
@@ -181,10 +184,10 @@ The frontend is vanilla ES modules under `public/js/`, loaded from `index.html` 
 
 ## Frontend Conventions
 
-* **Cache busting**: bump the `styles.css?v=` query in `index.html` whenever CSS ships, and the
-  page script's `?v=` query (for example `js/tournament-page.js?v=` in `tournament.html`) whenever
-  that script changes. Browsers keep scripts for 4 hours, so a page whose data changes shape
-  shows stale results until the query changes.
+* **Cache busting**: bump the `styles.css?v=` query in `index.html` whenever CSS ships. Script
+  addresses carry no version in the repository: browsers keep scripts for 4 hours, so the deploy
+  runs `scripts/version-scripts.mjs`, which gives every script and import the same `?v=`. That
+  keeps a returning visitor from mixing cached scripts with new ones, which breaks the page.
 * **Formulas** (ratings page): write each one as TeX in `data-tex` on a `.math` span or a
   `.doc-formula` div (`data-display`), with `<!--math--><!--/math-->` inside, then run
   `node scripts/render-math.mjs`. It typesets them with KaTeX at authoring time, so the page ships
@@ -253,14 +256,19 @@ standard `unittest` framework.
 * **Smoke check**: after the data build, `npm run smoke` loads every page on desktop and phone,
   checks each shows the names and counts the data says it should, with no script errors, console
   errors or failed requests, and runs the search-and-compare flow (`scripts/smoke-check.mjs`).
+* **Interaction check**: after the data build, `npm run interactions` repeats the clicks and key
+  presses that once did the wrong thing (`scripts/interaction-check.mjs`). When you fix a bug that
+  takes a click to see, add a check there; names, wording and search bugs go in
+  `tests-js/regressions.test.mjs`. Make sure the new check fails without the fix.
 * **CI Pipeline Execution**:
   On every pull request and push to `main`, the `build` workflow first runs the `Lint and tests`
   job (documentation checks, actionlint, ruff, ESLint, JS syntax, the KaTeX freshness check,
   Node tests, and Python tests that need no built data, including the pipeline snapshot),
   so code problems show up in
   about a minute. The data build waits for it, then runs `test_h2h_*.py` against the built data
-  (`Validate H2H data`), the drift check, the smoke check and the accessibility check before
-  deploying (the daily cron run skips them when the sources match the live site's `meta.json`).
+  (`Validate H2H data`), the drift check, the smoke check, the interaction check and the
+  accessibility check before deploying (the daily cron run skips them when the sources match the
+  live site's `meta.json`).
   Python test files named `test_h*.py` read the built data; every other name must run without it.
 
 ## Security & Compliance

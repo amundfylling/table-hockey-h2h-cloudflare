@@ -46,3 +46,23 @@ Traced the [leaderboard and matchup](articles/unexpected.md) to the same pre-gam
 Added a worked example, eligibility boundaries, profile grouping, filter scope and checks.
 The fixture now covers the new table. Reconstructing actual scores in half-points removes
 a platform-sensitive negative zero from the player files. The readable player stats are unchanged.
+
+## [2026-12-22] ingest | Round of reproducible bug fixes
+
+Clicked through every page and control on desktop and phone against a full local build, then fixed
+what did something other than it said. Clicks are covered by the
+[interaction check](../../scripts/interaction-check.mjs), names, wording and search by the
+[regression tests](../../tests-js/regressions.test.mjs). Each of them failed on `6541fa4`.
+
+The most serious one had no visible cause in the code. The live site sends scripts with
+`max-age=14400` despite `_headers`. Loading `/wrapped` from `be36040` and then a matchup from
+`6541fa4` with that cache reproduced a page that never starts. Scripts are now
+[versioned at deploy](articles/deployment.md), and hand-written `?v=` values are gone.
+
+- Reviewed `DESIGN.md`, `PRODUCT.md` — No tokens, layout or priorities change; the fixes restore the keyboard access and clear player identity they already ask for.
+- Reviewed `docs/wiki/AGENTS.md` — The documentation check and its CI job are unchanged; the workflow only gained deploy steps.
+- Reviewed `docs/wiki/articles/counts.md`, `docs/wiki/articles/ratings.md`, `docs/wiki/articles/unexpected.md` — No count, rating or ranking rule changes, only how counts and names are worded.
+- Reviewed `docs/wiki/articles/identity.md` — Alias groups behave the same; only the import address in its cited test changed.
+- Reviewed `docs/wiki/articles/ingestion.md`, `docs/wiki/articles/overview.md`, `docs/wiki/articles/loading.md` — Sources, build inputs, file loading and the path of a game are the same.
+- Reviewed `public/guide.html` — The pictured players have different surnames and settled ratings, so screenshots, captions and markers still match.
+- Reviewed `public/llms.txt` — Addresses, parameters and page content it describes are unchanged.

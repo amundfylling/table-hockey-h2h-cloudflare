@@ -5,8 +5,9 @@ import { state } from "./state.js";
 import { getCountryFlag, getWorldRank } from "./players.js";
 import { fetchJson } from "./data.js";
 import { formatDate, formatNumber, decodeHtmlEntities } from "./utils.js";
-import { el, icon, ICONS, requestView } from "./dom.js";
-import { findPeak, lastName, leadSeries } from "./insights.js";
+import { el, icon, ICONS, keepFocus, requestView } from "./dom.js";
+import { findPeak, leadSeries } from "./insights.js";
+import { shortNames } from "./names.js";
 
 const LIST_ROWS = 6;
 let mostPlayed = [];
@@ -83,9 +84,10 @@ function renderList() {
     children.push(el("button", {
       class: "tfoot",
       type: "button",
+      dataset: { key: "toggle" },
       onclick: () => {
         showAll = !showAll;
-        renderList();
+        keepFocus(list, renderList);
       },
     }, showAll ? "Show fewer" : ranked ? "See more ranked rivalries" : "See all rivalries"));
   }
@@ -128,9 +130,10 @@ function renderPlayers() {
     children.push(el("button", {
       class: "tfoot",
       type: "button",
+      dataset: { key: "toggle" },
       onclick: () => {
         showAllPlayers = !showAllPlayers;
-        renderPlayers();
+        keepFocus(list, renderPlayers);
       },
     }, showAllPlayers ? "Show fewer" : "See more ranked players"));
   }
@@ -224,8 +227,9 @@ function renderFeature() {
   const lead = leadSeries([...rivalry.results].map((r) => ({ result: r === "W" ? "A" : r === "L" ? "B" : "D" })));
   const peak = findPeak(lead);
   const final = lead[lead.length - 1];
-  const leader = final >= 0 ? lastName(nameA) : lastName(nameB);
-  const trailer = final >= 0 ? lastName(nameB) : lastName(nameA);
+  const [shortA, shortB] = shortNames(nameA, nameB);
+  const leader = final >= 0 ? shortA : shortB;
+  const trailer = final >= 0 ? shortB : shortA;
   const since = String(rivalry.first_meeting_date || "").slice(0, 4);
   let story = `${formatNumber(rivalry.games)} games since ${since}.`;
   if (peak > 0 && peak < lead.length - 1 && Math.abs(lead[peak]) - Math.abs(final) >= 5) {
@@ -337,11 +341,12 @@ function recordCard({ kind, label, visual, value, unit, who, when, onclick }) {
 
 // Scoreboard with an empty right side: the zero is the point.
 function perfectVisual(record) {
+  const [winner, loser] = shortNames(playerName(record.player), playerName(record.opponent));
   return el("span", { class: "shutout" },
     el("span", { class: "shutout-bar" }, el("i")),
     el("span", { class: "shutout-labels" },
-      el("span", {}, `${lastName(playerName(record.player))} ${formatNumber(record.games)}`),
-      el("span", {}, `0 ${lastName(playerName(record.opponent))}`)));
+      el("span", {}, `${winner} ${formatNumber(record.games)}`),
+      el("span", {}, `0 ${loser}`)));
 }
 
 // The lead in the rivalry climbing one game at a time.
@@ -370,6 +375,7 @@ function climbVisual(record) {
 function evenVisual(record) {
   const total = record.games || 1;
   const side = `${(record.wins / total) * 100}%`;
+  const [nameA, nameB] = shortNames(playerName(record.player), playerName(record.opponent));
   return el("span", { class: "balance" },
     el("span", { class: "balance-bar" },
       el("i", { style: { width: side, background: "var(--a)" } }),
@@ -377,8 +383,8 @@ function evenVisual(record) {
       el("i", { style: { width: side, background: "var(--b)" } })),
     el("span", { class: "balance-mid" }),
     el("span", { class: "shutout-labels" },
-      el("span", {}, `${lastName(playerName(record.player))} ${formatNumber(record.wins)}`),
-      el("span", {}, `${formatNumber(record.wins)} ${lastName(playerName(record.opponent))}`)));
+      el("span", {}, `${nameA} ${formatNumber(record.wins)}`),
+      el("span", {}, `${formatNumber(record.wins)} ${nameB}`)));
 }
 
 // Two meetings with decades of nothing in between.

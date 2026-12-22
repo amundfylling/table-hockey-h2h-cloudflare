@@ -1,10 +1,11 @@
 // Matchup "Tournaments" list: one row per event, newest first, expandable to
 // the games played there.
 import { state, isSeriesMode } from "./state.js";
-import { formatDate, formatNumber } from "./utils.js";
+import { formatDate, formatNumber, plural } from "./utils.js";
 import { getItemSourceUrl, getTournamentPageUrl } from "./table.js";
-import { el, icon, ICONS } from "./dom.js";
-import { groupTournaments, lastName } from "./insights.js";
+import { el, icon, ICONS, keepFocus } from "./dom.js";
+import { groupTournaments } from "./insights.js";
+import { shortNames } from "./names.js";
 
 const INITIAL_ROWS = 6;
 let showAll = false;
@@ -46,13 +47,14 @@ function winnerPill(group, names) {
 function createRow(group, names, index, rerender) {
   const id = `tgames-${index}`;
   const open = expanded.has(group.key);
-  const count = `${formatNumber(group.games.length)} ${group.games.length === 1 ? "game" : "games"}`;
+  const count = plural(group.games.length, "game");
   const stage = stageLabel(group);
   const row = el("button", {
     class: "trow",
     type: "button",
     "aria-expanded": open ? "true" : "false",
     "aria-controls": id,
+    dataset: { key: group.key },
     onclick: () => {
       if (expanded.has(group.key)) expanded.delete(group.key);
       else expanded.add(group.key);
@@ -78,7 +80,8 @@ export function renderTournaments(items) {
   if (!container || !state.playerA || !state.playerB) return;
   const games = isSeriesMode() ? items.flatMap((series) => series.games || []) : items;
   const groups = groupTournaments(games);
-  const names = { a: lastName(state.playerA.name), b: lastName(state.playerB.name) };
+  const [a, b] = shortNames(state.playerA.name, state.playerB.name);
+  const names = { a, b };
   const key = `${state.playerA.id}:${state.playerB.id}`;
   if (key !== lastKey) {
     lastKey = key;
@@ -87,7 +90,7 @@ export function renderTournaments(items) {
   }
 
   const sub = document.getElementById("tournaments-sub");
-  if (sub) sub.textContent = `${formatNumber(groups.length)} ${groups.length === 1 ? "event" : "events"}, newest first`;
+  if (sub) sub.textContent = `${plural(groups.length, "event")}, newest first`;
   const tally = document.getElementById("tournaments-tally");
   if (tally) {
     const won = { a: 0, b: 0, d: 0 };
@@ -95,13 +98,14 @@ export function renderTournaments(items) {
     tally.textContent = `${names.a} won ${formatNumber(won.a)} · ${names.b} won ${formatNumber(won.b)} · ${formatNumber(won.d)} tied`;
   }
 
-  const rerender = () => renderTournaments(items);
+  const rerender = () => keepFocus(container, () => renderTournaments(items));
   const visible = showAll ? groups : groups.slice(0, INITIAL_ROWS);
   const rows = visible.map((group, index) => createRow(group, names, index, rerender));
   if (groups.length > INITIAL_ROWS) {
     rows.push(el("button", {
       class: "tfoot",
       type: "button",
+      dataset: { key: "toggle" },
       onclick: () => {
         showAll = !showAll;
         rerender();

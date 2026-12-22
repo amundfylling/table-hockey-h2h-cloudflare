@@ -1,5 +1,6 @@
 import { state, elements, isSeriesMode, isSinglePlayerMode } from "./state.js";
-import { formatDate, formatNumber } from "./utils.js";
+import { countItems, formatDate, formatNumber, plural } from "./utils.js";
+import { shortNames } from "./names.js";
 import {
   enrichPlayerRecord,
   formatWorldRank,
@@ -11,7 +12,7 @@ import {
   computeSeriesSummary,
   buildPlayoffSeries,
 } from "./series.js";
-import { updateFormTitle, getChronologicalItems } from "./form.js?v=20260801-generational-run-v3";
+import { updateFormTitle, getChronologicalItems } from "./form.js";
 import { getActiveFilterCount } from "./filters.js";
 import { el, icon, ICONS, requestView } from "./dom.js";
 import { createPlayerSwitcher, closePlayerSwitcher } from "./switcher.js";
@@ -19,7 +20,6 @@ import { viewForecast } from "./forecast.js";
 import {
   buildVerdict,
   groupTournaments,
-  lastName,
   longestStreak,
   monthYear,
   OPPONENT_MIN_GAMES,
@@ -94,10 +94,6 @@ export function computeSummary(matches) {
   });
 
   return summary;
-}
-
-function plural(count, one, many) {
-  return `${formatNumber(count)} ${count === 1 ? one : many}`;
 }
 
 function stageLabel() {
@@ -241,8 +237,7 @@ function createForecast(open) {
   if (!forecast) return null;
   const { label, win, draw, loss } = forecast;
   const pct = (value) => `${Math.round(value * 100)}%`;
-  const nameA = lastName(state.playerA.name);
-  const nameB = lastName(state.playerB.name);
+  const [nameA, nameB] = shortNames(state.playerA.name, state.playerB.name);
   return el("details", { class: "forecast", open },
     el("summary", {}, label),
     el("div", { class: "forecast-bar", "aria-hidden": "true" },
@@ -283,9 +278,9 @@ function createMatchupHero(items, summary) {
   const count = series ? "playoff series" : total === 1 ? "game" : "games";
   const facts = el("div", { class: "facts" },
     sectionJump("games", `${formatNumber(total)} ${count}`),
-    draws ? el("span", {}, series ? `${draws} tied` : plural(draws, "draw", "draws")) : null,
+    draws ? el("span", {}, series ? `${draws} tied` : plural(draws, "draw")) : null,
     el("span", {}, formatSpan(first?.date, last?.end_date || last?.date)),
-    sectionJump("tournaments", plural(tournaments, "tournament", "tournaments")));
+    sectionJump("tournaments", plural(tournaments, "tournament")));
 
   const bar = el("div", { class: "share-bar", "aria-hidden": "true" },
     el("span", { style: { width: `${pctA}%`, background: "var(--a)" } }),
@@ -302,7 +297,7 @@ function createMatchupHero(items, summary) {
     ordered,
     nameA: state.playerA.name,
     nameB: state.playerB.name,
-    unit: series ? "series" : "wins",
+    series,
     tournaments: groups,
   });
   const verdict = el("p", { class: "verdict" },
@@ -403,7 +398,7 @@ function renderTape(items, summary) {
   elements.summaryGrid.replaceChildren(...rows);
   const tapeSub = document.getElementById("tape-sub");
   if (tapeSub) {
-    const unit = series ? "playoff series" : "games";
+    const unit = series ? "playoff series" : summary.total === 1 ? "game" : "games";
     const filtered = getActiveFilterCount() > 0 || state.stageTab !== "overall";
     tapeSub.textContent = `${filtered ? "" : "All "}${formatNumber(summary.total)} ${filtered ? `${unit} in this view` : unit} · tick marks 50/50`;
   }
@@ -455,8 +450,8 @@ function createPlayerStats(items, summary) {
   const perItem = total ? diff / total : 0;
 
   return el("div", { class: "panel kpis" },
-    kpi(series ? "Series" : "Games", sectionJump("games", formatNumber(total), series ? "series" : "games"),
-      plural(summary.tournaments?.size || 0, "tournament", "tournaments")),
+    kpi(series ? "Series" : "Games", sectionJump("games", formatNumber(total), countItems(total, series)),
+      plural(summary.tournaments?.size || 0, "tournament")),
     kpi("Record", `${formatNumber(winsA)}–${formatNumber(draws)}–${formatNumber(winsB)}`,
       series ? "Won, tied, lost" : "Wins, draws, losses", "rec"),
     kpi("Win rate", total ? PCT((winsA / total) * 100) : DASH,
@@ -466,15 +461,15 @@ function createPlayerStats(items, summary) {
         plural(summary.totalGames, "game played", "games played"))
       : kpi("Goals", `${formatNumber(summary.goalsA)}–${formatNumber(summary.goalsB)}`,
         `${perItem >= 0 ? "+" : "−"}${Math.abs(perItem).toFixed(2)} per game`),
-    kpi("Opponents", sectionJump("opponents", formatNumber(records.length), "opponents"),
+    kpi("Opponents", sectionJump("opponents", formatNumber(records.length), plural(records.length, "opponent")),
       records.length > 2 && total ? `${Math.round((topTwo / total) * 100)}% of ${series ? "series" : "games"} against two of them` : ""));
 }
 
 // Jump within the current filtered view without changing the share URL.
-function sectionJump(key, label, unit = "") {
+function sectionJump(key, label, fullLabel = null) {
   return el("button", {
     type: "button", class: "section-jump", dataset: { jump: key },
-    "aria-label": unit ? `${label} ${unit}` : null,
+    "aria-label": fullLabel,
   }, label);
 }
 
@@ -485,7 +480,7 @@ export function renderIntro() {
   const intro = document.getElementById("summary-intro");
   intro.replaceChildren(isSinglePlayerMode() ? createPlayerHero() : crumbs([
     { label: "Head-to-head", nav: "home" },
-    { label: `${lastName(state.playerA.name)} vs ${lastName(state.playerB.name)}` },
+    { label: shortNames(state.playerA.name, state.playerB.name).join(" vs ") },
   ]));
 }
 

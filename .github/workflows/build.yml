@@ -165,6 +165,12 @@ jobs:
           ALLOW_DATA_DRIFT: ${{ contains(github.event.pull_request.labels.*.name, 'data-drift-ok') || contains(github.event.head_commit.message, '[data-drift-ok]') }}
         run: python scripts/data_drift.py
 
+      - name: Give the scripts one shared version
+        # Browsers keep scripts for 4 hours. New URLs stop a returning visitor from mixing
+        # cached scripts with new ones; the checks below then test exactly what is deployed.
+        if: steps.build.outputs.changed == 'true'
+        run: node scripts/version-scripts.mjs
+
       - name: Install the browser for the page checks
         if: steps.build.outputs.changed == 'true'
         # The checks run headless, so only the headless shell is needed, not full Chrome.
@@ -173,6 +179,10 @@ jobs:
       - name: Smoke test the built pages
         if: steps.build.outputs.changed == 'true'
         run: npm run smoke
+
+      - name: Check clicks and key presses
+        if: steps.build.outputs.changed == 'true'
+        run: npm run interactions
 
       - name: Check accessibility
         if: steps.build.outputs.changed == 'true'

@@ -1,6 +1,8 @@
 // Pure calculations behind the matchup and player views. No DOM access here, so
 // the numbers can be tested in Node.
-import { getChronologicalItems } from "./form.js?v=20260801-generational-run-v3";
+import { getChronologicalItems } from "./form.js";
+import { shortNames } from "./names.js";
+import { countItems, plural } from "./utils.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -9,11 +11,6 @@ export function monthYear(date) {
   const month = Number(value.slice(5, 7));
   if (!value.slice(0, 4) || !month) return value.slice(0, 4);
   return `${MONTHS[month - 1]} ${value.slice(0, 4)}`;
-}
-
-export function lastName(name) {
-  const parts = String(name || "").trim().split(/\s+/);
-  return parts[parts.length - 1] || String(name || "");
 }
 
 // Wins minus losses for side A after every item, in playing order.
@@ -169,28 +166,30 @@ export function scorelineGrid(items, { series = false } = {}) {
 
 // The sentence under the matchup scoreboard. Returns parts so the key clause
 // can be bold without building HTML from player names.
-export function buildVerdict({ ordered, nameA, nameB, unit = "wins", tournaments = [] }) {
+export function buildVerdict({ ordered, nameA, nameB, series = false, tournaments = [] }) {
   const n = ordered.length;
   if (!n) return [];
   const lead = leadSeries(ordered);
   const final = lead[n - 1];
-  const a = lastName(nameA);
-  const b = lastName(nameB);
+  const [a, b] = shortNames(nameA, nameB);
   const parts = [];
 
   if (n === 1) {
     const item = ordered[0];
     const winner = item.result === "A" ? a : item.result === "B" ? b : null;
-    parts.push({ text: winner ? `One meeting so far, and ${winner} won it.` : "One meeting so far, and it was a draw." });
+    const meeting = series ? "playoff series" : "meeting";
+    const outcome = winner ? `${winner} won it` : `it was ${series ? "tied" : "a draw"}`;
+    parts.push({ text: `One ${meeting} so far, and ${outcome}.` });
     return parts;
   }
 
   const leader = final > 0 ? a : b;
   const trailer = final > 0 ? b : a;
   if (final === 0) {
-    parts.push({ text: `Dead level after ${n.toLocaleString("en-US")} meetings.` });
+    parts.push({ text: `Dead level after ${series ? plural(n, "playoff series", "playoff series") : plural(n, "meeting")}` });
   } else {
-    parts.push({ text: `${leader} leads by ${Math.abs(final).toLocaleString("en-US")} ${Math.abs(final) === 1 ? unit.replace(/s$/, "") : unit}` });
+    const margin = Math.abs(final);
+    parts.push({ text: `${leader} leads by ${series ? countItems(margin, true) : plural(margin, "win")}` });
   }
 
   const comeback = final === 0 ? null : findComeback(ordered, lead);
@@ -276,8 +275,13 @@ export function winRate(entry) {
   return entry.games ? entry.wins / entry.games : 0;
 }
 
+// Meetings an opponent needs to count as best or toughest: 40 games, or 8 playoff series.
+export function extremesFrom(series = false) {
+  return series ? 8 : 40;
+}
+
 // Best and toughest opponents among those with a meaningful sample.
-export function opponentExtremes(records, minGames = 40) {
+export function opponentExtremes(records, minGames = extremesFrom()) {
   let threshold = minGames;
   let pool = records.filter((r) => r.games >= threshold);
   while (pool.length < 3 && threshold > 5) {

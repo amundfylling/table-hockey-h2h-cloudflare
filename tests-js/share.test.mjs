@@ -11,7 +11,7 @@ globalThis.window = {
   matchMedia: () => ({ matches: false, addEventListener: () => {} }),
 };
 
-const { shareScope, pickFindings, shortNames } = await import("../public/js/share.js");
+const { shareScope, pickFindings } = await import("../public/js/share.js");
 const { wrapRuns } = await import("../public/js/share-card.js");
 
 test("share scope names the view and its filters", () => {
@@ -40,11 +40,6 @@ test("share findings skip what the headline already says", () => {
     [story.seasons, story.tape],
   );
   assert.equal(pickFindings(story, ["seasons", "lead", "tape"], "", 2).length, 2);
-});
-
-test("players who share a surname are told apart by first name", () => {
-  assert.deepEqual(shortNames("Magnus Klippen", "Amund Risa Fylling"), ["Klippen", "Fylling"]);
-  assert.deepEqual(shortNames("Øystein Klippen", "Vegard Klippen"), ["Øystein", "Vegard"]);
 });
 
 test("headline wraps by words and ends in an ellipsis when it runs out of lines", () => {

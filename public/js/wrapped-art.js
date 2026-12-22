@@ -1,3 +1,5 @@
+import { splitName } from "./names.js";
+
 // Fixed print colours. Both formats share a 1080px grid and leave room for story UI.
 const ink = "#15181B", paper = "#F4F3EF", teal = "#1D6A59", red = "#D4532A";
 const mint = "#4DBFA3", orange = "#F07A52", forest = "#183A33";
@@ -66,11 +68,10 @@ function result(c, code, x, y, size) {
 }
 
 function season(c, d, name, extra) {
-  const parts = name.trim().split(/\s+/);
-  const surname = parts.pop();
+  const [given, surname] = splitName(name);
   const offset = extra * .26;
-  if (parts.length) text(c, parts.join(" "), left, 234 + offset, 119, width, ink);
-  text(c, surname, left, (parts.length ? 379 : 310) + offset, 138, width, ink);
+  if (given) text(c, given, left, 234 + offset, 119, width, ink);
+  text(c, surname, left, (given ? 379 : 310) + offset, 138, width, ink);
   text(c, `${d.total} game${d.total === 1 ? "" : "s"}`, left, 525 + offset, 47, 460, ink);
   text(c, `${d.rate} win rate`, right, 525 + offset, 47, 470, ink, "right");
   grid(d.total, 595 + offset, 395 + extra - offset, 1, (i, x, y, dx) => {
