@@ -1,6 +1,8 @@
 // The build supplies one row per qualifying pair in rank order. The page never
 // needs to load the player files until someone opens a matchup.
-import { matchesQuery, PAGE_SIZE, readParams, rowsFromTable, writeParams } from "./browse.js";
+import {
+  matchesQuery, PAGE_SIZE, readParams, rowsFromTable, showMore, writeParams,
+} from "./browse.js";
 import { el } from "./dom.js";
 import { debounce, decodeHtmlEntities, formatNumber } from "./utils.js";
 
@@ -110,7 +112,7 @@ export async function initRivalries() {
     }
     $("r-more").addEventListener("click", () => {
       shown += PAGE_SIZE;
-      render();
+      showMore($("r-more"), $("r-rows"), render);
     });
   } catch (error) {
     console.error(error);

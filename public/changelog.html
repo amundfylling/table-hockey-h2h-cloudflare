@@ -117,6 +117,42 @@
       <p id="change-filter-status" class="sr-only" aria-live="polite"></p>
 
       <ol class="releases">
+        <li class="release" id="v6.6">
+          <div class="release-tag">
+            <span class="release-version">6.6</span>
+            <time class="release-date" datetime="2026-12-22">22 Dec 2026</time>
+          </div>
+          <div class="release-body">
+            <h2>A round of bug fixes</h2>
+            <ul class="changes">
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">When two players share a surname, their matchup uses first
+                  names. “Klippen leads by 334 wins” now says which Klippen.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">Search finds Øystein when you type Oystein, on the front page
+                  and on the leaderboard.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">The site could stay blank for up to four hours after an update
+                  if you had visited shortly before. That no longer happens.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">Compare in a player's opponent list opens the matchup from the
+                  top instead of halfway down the page.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">Players with too few games for a settled rating are no longer
+                  said to be at a career high.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">Names ending in ml., st. or Jr. are shortened to the surname
+                  and not to “ml.”, also on <a href="wrapped">2026 Wrapped</a> posters.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">Try again keeps the filters of the link you opened, and
+                  searching tournaments early no longer drops the year and country.</span></li>
+              <li class="change" data-type="fixed"><span class="change-type">Fixed</span>
+                <span class="change-text">With a keyboard, you keep your place after opening a list,
+                  copying a link or skipping to the content, and Escape closes the phone menu on
+                  every page.</span></li>
+            </ul>
+          </div>
+        </li>
         <li class="release" id="v6.5">
           <div class="release-tag">
             <span class="release-version">6.5</span>
@@ -742,7 +778,7 @@
     </div>
   </footer>
 
-  <script type="module" src="js/changelog-page.js?v=20261103-changelog-types"></script>
+  <script type="module" src="js/changelog-page.js"></script>
 </body>
 
 </html>

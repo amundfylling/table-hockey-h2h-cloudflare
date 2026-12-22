@@ -1,6 +1,7 @@
 // Top bar: main links, the header search that opens the player finder, the
 // phone menu, and the "/" shortcut.
 import { elements, isSinglePlayerMode } from "./state.js";
+import { initMenu, setMenuOpen } from "./chrome.js";
 import { requestView } from "./dom.js";
 import { syncDocumentTitle } from "./url-state.js";
 
@@ -59,13 +60,11 @@ export function setFinderOpen(open, focusTarget = elements.playerA) {
   }
 }
 
-function setMenuOpen(open) {
-  const menu = document.getElementById("mobile-menu");
-  const toggle = document.getElementById("menu-toggle");
-  if (!menu || !toggle) return;
-  menu.hidden = !open;
-  toggle.setAttribute("aria-expanded", open ? "true" : "false");
-  toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+// Escape and ✕ close the finder and put focus back on the search button that opens it.
+function dismissFinder() {
+  const hadFocus = finder()?.contains(document.activeElement);
+  setFinderOpen(false, null);
+  if (hadFocus) searchButtons().find((button) => button.getClientRects().length)?.focus();
 }
 
 // Marks the link for the current view.
@@ -87,11 +86,8 @@ export function initNav() {
       setMenuOpen(false);
     });
   });
-  document.getElementById("finder-close")?.addEventListener("click", () => setFinderOpen(false, null));
-  document.getElementById("menu-toggle")?.addEventListener("click", () => {
-    const menu = document.getElementById("mobile-menu");
-    setMenuOpen(Boolean(menu?.hidden));
-  });
+  document.getElementById("finder-close")?.addEventListener("click", dismissFinder);
+  initMenu();
 
   // Links and breadcrumbs with data-nav are handled here so the app keeps its state.
   document.addEventListener("click", (event) => {
@@ -104,8 +100,7 @@ export function initNav() {
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      if (document.body.classList.contains("finder-open")) setFinderOpen(false, null);
-      setMenuOpen(false);
+      if (document.body.classList.contains("finder-open")) dismissFinder();
       return;
     }
     if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;

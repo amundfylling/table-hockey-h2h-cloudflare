@@ -1,32 +1,29 @@
 import { elements, isSeriesMode } from "./state.js";
-import { getAliasGroup, getPlayerById, setInputPlayer } from "./players.js";
-import { formatDate, formatNumber } from "./utils.js";
-import { icon, ICONS } from "./dom.js";
+import { getAliasGroup, getPlayerById } from "./players.js";
+import { compareTextValues } from "./table.js";
+import { formatDate, formatNumber, plural } from "./utils.js";
+import { icon, ICONS, keepFocus, requestView } from "./dom.js";
 import { recordEdge } from "./insights.js";
 
 // ── Sortable single-player opponents table ──────────────────────────
 let _opponentsData = [];        // all aggregated opponents
 let _currentSort = { key: "games", dir: "desc" };
-let _onCompare = () => {};
 let _controlsBound = false;
 const _minGamesByMode = { games: 10, series: 1 };
 const COLLAPSED_ROWS = 10;
 let _showAllOpponents = false;
 
-export function initOpponents({ onCompare } = {}) {
-  _onCompare = typeof onCompare === "function" ? onCompare : () => {};
+export function initOpponents() {
   bindOpponentControls();
 }
 
-function sortOpponents(list, key, dir) {
+export function sortOpponents(list, key, dir) {
   const cmp = dir === "asc" ? 1 : -1;
   return list.slice().sort((a, b) => {
     let va, vb;
     switch (key) {
       case "name":
-        va = a.name.toLowerCase();
-        vb = b.name.toLowerCase();
-        return va < vb ? -cmp : va > vb ? cmp : 0;
+        return compareTextValues(a.name, b.name) * cmp;
       case "games":
         va = a.games; vb = b.games; break;
       case "winPct":
@@ -134,12 +131,8 @@ function renderOpponentsRows(filtered, limit = Infinity) {
 function selectOpponent(opp) {
   const opponentId = Number(opp.id);
   if (!Number.isInteger(opponentId) || opponentId <= 0) return;
-  const opponent = {
-    ...(getPlayerById(opponentId) || { id: opponentId, name: opp.name }),
-    ids: getAliasGroup(opponentId),
-  };
-  setInputPlayer(elements.playerB, opponent);
-  _onCompare();
+  // Opens at the top of the page, like the other links to an opponent.
+  requestView({ p2: opponentId });
 }
 
 function updateSortUI() {
@@ -194,17 +187,18 @@ function applyFilterAndRender() {
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "link-btn";
+      toggle.dataset.key = "toggle";
       toggle.textContent = _showAllOpponents
         ? "Show fewer"
         : `Show all ${formatNumber(filtered.length)} opponents`;
       toggle.addEventListener("click", () => {
         _showAllOpponents = !_showAllOpponents;
-        applyFilterAndRender();
+        keepFocus(elements.opponentsCount, applyFilterAndRender);
       });
       elements.opponentsCount.append(toggle);
     } else {
       elements.opponentsCount.textContent =
-        `Showing ${formatNumber(shown)} of ${formatNumber(_opponentsData.length)} opponents`;
+        `Showing ${formatNumber(shown)} of ${plural(_opponentsData.length, "opponent")}`;
     }
   }
 }

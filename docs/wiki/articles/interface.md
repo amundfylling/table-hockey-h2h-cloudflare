@@ -18,12 +18,18 @@ and the palette at the top of DESIGN.md where older examples disagree.
   clear without color. Check both themes and the 600, 800 and 900px layout changes.
   The [story rail](results.md) changes at 1360px. Bump the stylesheet version in
   [index.html](../../../public/index.html) when shipping shared CSS and check other consumers.
-  Bump the page script's `?v=` when it changes, particularly when JSON fields change.
-- [theme.js](../../../public/js/theme.js) manages theme and popovers. Standalone pages use
-  [initChrome](../../../public/js/chrome.js) for theme and menu, including
+  Scripts get their version [at deploy](deployment.md).
+- [theme.js](../../../public/js/theme.js) manages theme and popovers. Every page gets its phone
+  menu, with Escape to close it, from [initMenu](../../../public/js/chrome.js). Standalone pages
+  call `initChrome` for theme and menu, including
   [404.html](../../../public/404.html) through [not-found-page.js](../../../public/js/not-found-page.js).
-  Check keyboard focus, combobox state and touch targets. Chart tooltips should leave
+  Check keyboard focus, combobox state and touch targets. A control that is redrawn, hidden or
+  disabled by its own click drops the focus to the top of the page. Wrap a redraw in `keepFocus`
+  from [dom.js](../../../public/js/dom.js) with a `data-key` on the control, or move the focus. Chart tooltips should leave
   the hovered region visible. Run [browser checks](verification.md).
+- Write counts with `plural` or `countItems` from [utils.js](../../../public/js/utils.js), so one
+  game is never "1 games". Shorten names with [names.js](../../../public/js/names.js): `shortNames`
+  for a pair, `lastName` for one player. Both keep a "ml." or "Jr." with the surname.
 - For a visible release, add plain-language entries to [changelog.html](../../../public/changelog.html)
   in `new`, `improved`, `fixed` order. [changelog-page.js](../../../public/js/changelog-page.js)
   reads `data-type`. Group same-day changes and omit invisible maintenance.

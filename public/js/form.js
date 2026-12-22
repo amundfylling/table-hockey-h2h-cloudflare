@@ -1,5 +1,6 @@
 import { state, elements, isSeriesMode } from "./state.js";
 import { formatDate, formatDateRange } from "./utils.js";
+import { lastName, shortNames } from "./names.js";
 import { formatSeriesScore, formatSeriesLength } from "./series.js";
 
 const GENERATIONAL_RUN_MIN = 10;
@@ -15,11 +16,6 @@ export function updateFormTitle(total) {
   elements.formTitle.textContent = `Last ${Math.min(10, total)} ${unit}`;
 }
 
-function shortName(name) {
-  const parts = String(name || "").trim().split(/\s+/);
-  return parts[parts.length - 1] || name || "";
-}
-
 // "Fateev 4 · Dudkin 6" under the title, so the chips need no legend.
 function updateFormTally(items) {
   const head = elements.formTitle?.parentElement;
@@ -32,8 +28,10 @@ function updateFormTally(items) {
   }
   const wins = items.filter((item) => item.result === "A").length;
   const losses = items.filter((item) => item.result === "B").length;
-  const other = state.comparisonMode === "single" ? "Opponents" : shortName(state.playerB?.name);
-  tally.textContent = `${shortName(state.playerA?.name)} ${wins} · ${other} ${losses}`;
+  const [nameA, nameB] = state.comparisonMode === "single"
+    ? [lastName(state.playerA?.name), "Opponents"]
+    : shortNames(state.playerA?.name, state.playerB?.name);
+  tally.textContent = `${nameA} ${wins} · ${nameB} ${losses}`;
 }
 
 function numberOrZero(value) {

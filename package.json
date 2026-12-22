@@ -6,7 +6,8 @@
     "test": "node --test tests-js/*.test.mjs",
     "lint": "eslint .",
     "a11y": "node scripts/a11y-check.mjs",
-    "smoke": "node scripts/smoke-check.mjs"
+    "smoke": "node scripts/smoke-check.mjs",
+    "interactions": "node scripts/interaction-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

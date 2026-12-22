@@ -1,14 +1,22 @@
 import { state, elements, isSeriesMode, isSinglePlayerMode } from "./state.js";
-import { getChronologicalItems } from "./form.js?v=20260801-generational-run-v3";
-import { decodeHtmlEntities, escapeHtml, formatDate, formatDateRange } from "./utils.js";
+import { getChronologicalItems } from "./form.js";
+import {
+  countItems,
+  decodeHtmlEntities,
+  escapeHtml,
+  formatDate,
+  formatDateRange,
+  plural,
+} from "./utils.js";
 import { SVG_TREND, SVG_BAR_CHART } from "./constants.js";
 import { getAliasGroup, getCountryFlag, getPlayerById } from "./players.js";
 import { requestView } from "./dom.js";
+import { lastName, shortNames } from "./names.js";
 import {
+  extremesFrom,
   findComeback,
   findPeak,
   groupTournaments,
-  lastName,
   leadSeries,
   listNames,
   monthYear,
@@ -199,8 +207,9 @@ function setLegend(id, items) {
 }
 
 function namesOf() {
-  const a = lastName(state.playerA?.name || "Player A");
-  const b = isSinglePlayerMode() ? "Opponents" : lastName(state.playerB?.name || "Player B");
+  const nameA = state.playerA?.name || "Player A";
+  if (isSinglePlayerMode()) return { a: lastName(nameA), b: "Opponents" };
+  const [a, b] = shortNames(nameA, state.playerB?.name || "Player B");
   return { a, b };
 }
 
@@ -402,7 +411,7 @@ function renderTournamentStrip(items) {
     const index = Math.max(0, Math.min(groups.length - 1, Math.floor((x - pl) / slot)));
     const group = groups[index];
     const html = `<div class="tooltip-title">${escapeHtml(group.name)}</div>
-      <div class="tooltip-kv">${escapeHtml(formatDate(group.date))} · ${group.games.length} ${isSeriesMode() ? "series" : "games"}</div>
+      <div class="tooltip-kv">${escapeHtml(formatDate(group.date))} · ${countItems(group.games.length, isSeriesMode())}</div>
       <div class="tooltip-kv"><strong>${group.winsA}–${group.winsB}</strong>${group.draws ? ` · ${group.draws} drawn` : ""}</div>`;
     const cx = (pl + index * slot + slot / 2) / scale;
     showChartTooltip(container, tooltip, html, cx - 2, cx + 2, 0);
@@ -497,7 +506,7 @@ function renderScorelines(items) {
       const opacity = 0.12 + 0.88 * (entry.count / grid.max) ** 0.7;
       const text = cellLabelFill(colors, entry.tone, opacity);
       const result = entry.tone === "a" ? `${a} won` : entry.tone === "b" ? `${b} won` : "Draw";
-      parts.push(`<g><title>${escapeHtml(`${label(ga)}–${label(gb)}: ${fmt(entry.count)} ${series ? "series" : "games"} (${result})`)}</title>`);
+      parts.push(`<g><title>${escapeHtml(`${label(ga)}–${label(gb)}: ${countItems(entry.count, series)} (${result})`)}</title>`);
       parts.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3" fill="${TONE[entry.tone]}" fill-opacity="${opacity.toFixed(2)}"/>`);
       parts.push(`<text x="${x + cell / 2}" y="${y + cell / 2 + 4}" font-size="${cell < 32 ? 11 : 12}" fill="${text}" text-anchor="middle">${fmt(entry.count)}</text></g>`);
       if (entry === grid.best) {
@@ -516,12 +525,15 @@ function renderScorelines(items) {
   const strong = document.createElement("b");
   const bestLabel = `${label(best.a)}–${label(best.b)}`;
   strong.textContent = best.tone === "d" ? `${bestLabel} draws` : `${bestLabel} to ${best.tone === "a" ? a : b}`;
-  const unit = series ? "series" : "games";
   const oneGoal = series ? 0 : items.filter((item) => item.goal_abs === 1).length;
+  let margins = "";
+  if (!series && items.length > 1) {
+    margins = ` ${fmt(oneGoal)} of ${fmt(items.length)} games ${oneGoal === 1 ? "was" : "were"} decided by one goal.`;
+  } else if (oneGoal) margins = " It was decided by one goal.";
   caption.append(
     strong,
-    ` ${best.tone === "d" ? "are" : "is"} the most common ${series ? "series score" : "result"} (${fmt(best.count)} ${unit}).`,
-    series ? "" : ` ${fmt(oneGoal)} of ${fmt(items.length)} games ${oneGoal === 1 ? "was" : "were"} decided by one goal.`,
+    ` ${best.tone === "d" ? "are" : "is"} the most common ${series ? "series score" : "result"} (${countItems(best.count, series)}).`,
+    margins,
     ` Above the dotted line ${a} won, below it ${b} won.`
   );
 }
@@ -603,7 +615,7 @@ function renderSeasonBars(items) {
     const w = bw * 0.64;
     const y = Y(r.rate);
     const opacity = 0.3 + 0.7 * Math.sqrt(r.games / maxGames);
-    parts.push(`<g><title>${r.year}: ${Math.round(r.rate * 100)}% of ${fmt(r.games)} ${isSeriesMode() ? "series" : "games"} won</title>`);
+    parts.push(`<g><title>${r.year}: ${Math.round(r.rate * 100)}% of ${countItems(r.games, isSeriesMode())} won</title>`);
     parts.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${(pt + ph - y).toFixed(1)}" rx="2" fill="${A}" fill-opacity="${opacity.toFixed(2)}"/></g>`);
     parts.push(`<text x="${(x + w / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" font-size="${compact ? 10 : 12}" font-weight="600" fill="${INK}" text-anchor="middle">${Math.round(r.rate * 100)}${compact ? "" : "%"}</text>`);
     if (index % skipEvery === 0 || index === rates.length - 1) {
@@ -803,7 +815,7 @@ function renderNations() {
   const home = rating.nation || "";
   const extra = [];
   if (edges.otherNations) extra.push(`${fmt(edges.otherNations)} more nation${edges.otherNations === 1 ? "" : "s"} with fewer games`);
-  if (edges.unknownGames) extra.push(`${fmt(edges.unknownGames)} games against players with no nation listed`);
+  if (edges.unknownGames) extra.push(`${plural(edges.unknownGames, "game")} against players with no nation listed`);
   setText("nations-sub", `Score against each nation's players (win 1, draw ½) minus what the Glicko-2 ratings expected before each game. Whole career, nations with ${edges.threshold}+ games.${extra.length ? ` Not shown: ${extra.join("; ")}.` : ""}`);
   setLegend("nations-legend", [
     ["a", "Better than expected"],
@@ -939,7 +951,7 @@ function renderNations() {
     }
     const gap = row.points - row.expected;
     const html = `<div class="tooltip-title">${escapeHtml(row.nation)}</div>
-      <div class="tooltip-kv"><strong>${row.wins}–${row.draws}–${row.losses}</strong> in ${fmt(row.games)} games</div>
+      <div class="tooltip-kv"><strong>${row.wins}–${row.draws}–${row.losses}</strong> in ${plural(row.games, "game")}</div>
       <div class="tooltip-kv">Scored <strong>${pct(row.score)}</strong> · expected ${pct(row.expectedScore)}</div>
       <div class="tooltip-kv">${gap >= 0 ? "+" : "−"}${Math.abs(gap).toFixed(1)} points vs the ratings${row.clear ? "" : " (small or could be chance)"}</div>`;
     const box = chart.getBoundingClientRect();
@@ -1006,7 +1018,7 @@ function renderNationCallout(container, edges, name) {
       const strong = document.createElement("span");
       strong.className = tone;
       strong.textContent = `${signedPoints(row.diff)} pts`;
-      meta.append(strong, ` · ${pct(row.score)} vs ${pct(row.expectedScore)} expected in ${fmt(row.games)} games`);
+      meta.append(strong, ` · ${pct(row.score)} vs ${pct(row.expectedScore)} expected in ${plural(row.games, "game")}`);
       item.append(nm, meta);
       div.append(item);
     });
@@ -1034,7 +1046,7 @@ function renderNationCallout(container, edges, name) {
     if (nearest) {
       const p = document.createElement("p");
       p.className = "nation-note";
-      p.textContent = `The widest gap, ${signedPoints(nearest.diff)} points against ${nearest.nation} in ${fmt(nearest.games)} games, is too small or too likely to be chance to call.`;
+      p.textContent = `The widest gap, ${signedPoints(nearest.diff)} points against ${nearest.nation} in ${plural(nearest.games, "game")}, is too small or too likely to be chance to call.`;
       container.append(p);
     }
   }
@@ -1272,7 +1284,7 @@ function renderWhoPlays(items, records) {
   if (rest.length) legend.append(legendRow({ background: "var(--line-2)" }, `${fmt(rest.length)} other opponent${rest.length === 1 ? "" : "s"}`, restGames, restWins));
   container.append(eyebrow, big, split, legend);
 
-  const extremes = opponentExtremes(records, series ? 8 : 40);
+  const extremes = opponentExtremes(records, extremesFrom(series));
   if (extremes && extremes.best !== extremes.worst) {
     const block = document.createElement("div");
     block.className = "extremes";
@@ -1286,7 +1298,7 @@ function renderWhoPlays(items, records) {
       const strong = document.createElement("span");
       strong.className = tone;
       strong.textContent = rate(record.wins, record.games);
-      meta.append(strong, ` won in ${fmt(record.games)} ${unit}`);
+      meta.append(strong, ` won in ${countItems(record.games, series)}`);
       div.append(label, opponentButton(record, "xn"), meta);
       return div;
     };
@@ -1316,7 +1328,7 @@ function renderRivalMap(items, records) {
     container.replaceChildren();
     return;
   }
-  const extremes = opponentExtremes(records, series ? 8 : 40);
+  const extremes = opponentExtremes(records, extremesFrom(series));
   const solidFrom = extremes ? extremes.threshold : 0;
   setLegend("rival-legend", [
     ["a", `${a} wins more`],
@@ -1390,7 +1402,7 @@ function renderRivalMap(items, records) {
   });
   parts.push(`<circle class="rival-cursor" r="8" fill="none" stroke="${INK}" stroke-width="1.5" opacity="0"/>`);
   container.innerHTML = svgMarkup(width, height, parts.join(""),
-    `Rival map of ${pool.length} opponents by ${unit} played and win rate.`);
+    `Rival map of ${plural(pool.length, "opponent")} by ${unit} played and win rate.`);
 
   const svg = container.querySelector("svg");
   const cursor = svg.querySelector(".rival-cursor");
@@ -1431,7 +1443,7 @@ function renderRivalMap(items, records) {
     cursor.setAttribute("opacity", "1");
     const r = point.record;
     const html = `<div class="tooltip-title">${escapeHtml(r.name)}</div>
-      <div class="tooltip-kv"><strong>${r.wins}–${r.draws}–${r.losses}</strong> in ${fmt(r.games)} ${unit}</div>
+      <div class="tooltip-kv"><strong>${r.wins}–${r.draws}–${r.losses}</strong> in ${countItems(r.games, series)}</div>
       <div class="tooltip-kv">${Math.round(winRate(r) * 100)}% won · click to compare</div>`;
     showChartTooltip(container, tooltip, html, point.x / scale - 6, point.x / scale + 6, point.y / scale);
   }, hide);

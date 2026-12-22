@@ -53,6 +53,7 @@ python3 scripts/build_h2h.py
 python -m unittest discover -s tests -v
 npx playwright install --only-shell chromium
 npm run smoke
+npm run interactions
 npm run a11y
 ```
 
@@ -65,7 +66,13 @@ to code. Bare unittest invocation can miss the suite.
 
 [Smoke](../../../scripts/smoke-check.mjs) exercises desktop and phone views and the comparison flow.
 It follows a [giant killer](unexpected.md) to the matchup and checks the extra points.
-[Accessibility](../../../scripts/a11y-check.mjs) runs axe in Chromium. Both use a
+[Interactions](../../../scripts/interaction-check.mjs) repeats clicks and key presses that once
+did the wrong thing, such as a skip link that reset the view. It rewrites data files on the way
+to the browser to stage failures, namesakes and single games, so it does not depend on particular
+players. Add a check there for a bug that takes a click to see. Wording, name and search bugs go
+in the [regression tests](../../../tests-js/regressions.test.mjs), which need no data. Run a new
+check against the code before the fix to see it fail.
+[Accessibility](../../../scripts/a11y-check.mjs) runs axe in Chromium. All three use a
 [static server](../../../scripts/static-server.mjs). For manual checks run
 `python3 -m http.server --directory public 8000` and use explicit `.html` file paths.
 Use [Function tests](routing.md) for request handling and [drift checks](deployment.md)

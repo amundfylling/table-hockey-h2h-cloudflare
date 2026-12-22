@@ -2,13 +2,14 @@
 // Pure functions with no DOM access, so the sentences can be tested in Node.
 import {
   findComeback,
-  lastName,
   leadSeries,
   listNames,
   monthYear,
+  extremesFrom,
   opponentExtremes,
   winRate,
 } from "./insights.js";
+import { lastName, shortNames } from "./names.js";
 import { formatDate } from "./utils.js";
 
 const fmt = (value) => Number(value || 0).toLocaleString("en-US");
@@ -57,8 +58,7 @@ export function bestSeason(seasons) {
 export function matchupStory({ ordered, nameA, nameB, series = false, tournaments = [], grid = null, seasons = [] }) {
   const n = ordered.length;
   if (!n) return {};
-  const a = lastName(nameA);
-  const b = lastName(nameB);
+  const [a, b] = shortNames(nameA, nameB);
   const name = (side) => (side === "a" ? a : b);
   const unit = series ? "series" : n === 1 ? "game" : "games";
   const lead = leadSeries(ordered);
@@ -139,10 +139,12 @@ export function playerStory({ ordered, series = false, rating = null, edges = nu
   story.overview = `${fmt(n)} ${unit}, ${((wins / n) * 100).toFixed(1)}% won`;
 
   if (rating && Number.isFinite(rating.rating)) {
-    const peak = rating.peak;
-    story.rating = peak && Math.round(peak.rating) > Math.round(rating.rating)
-      ? `${fmt(Math.round(rating.rating))} now, peak ${fmt(Math.round(peak.rating))} in ${monthYear(peak.date)}`
-      : `At a career high of ${fmt(Math.round(rating.rating))}`;
+    const { peak } = rating;
+    const now = Math.round(rating.rating);
+    // Too few games for a settled rating means no peak, so nothing to call a career high.
+    if (!peak) story.rating = `Rated ${fmt(now)}`;
+    else if (Math.round(peak.rating) > now) story.rating = `${fmt(now)} now, peak ${fmt(Math.round(peak.rating))} in ${monthYear(peak.date)}`;
+    else story.rating = `At a career high of ${fmt(now)}`;
   }
 
   if (edges && edges.rows?.length >= 2) {
@@ -165,7 +167,7 @@ export function playerStory({ ordered, series = false, rating = null, edges = nu
   const best = seasons.length > 1 ? bestSeason(seasons) : null;
   if (best) story.seasons = `Best season ${best.year}, ${pct(best.rate)} won`;
 
-  const extremes = opponentExtremes(records);
+  const extremes = opponentExtremes(records, extremesFrom(series));
   if (extremes && extremes.best !== extremes.worst) {
     // Same numbers as the "Best record" and "Toughest opponent" lines on the page.
     story.rivals = `Best against ${lastName(extremes.best.name)} (${pct(winRate(extremes.best))}), toughest ${lastName(extremes.worst.name)} (${pct(winRate(extremes.worst))})`;

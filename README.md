@@ -110,7 +110,9 @@ Required GitHub Secrets:
 The GitHub Actions workflow validates pull requests, then builds and deploys the dataset on
 push to main, daily at 04:00 UTC, or via manual dispatch. The daily run can skip the build and
 deploy when source files match and no new pending ITHF event needs checking. CI also runs an
-accessibility check of the main views (`npm ci && npm run a11y`, after the data build).
+accessibility check of the main views (`npm ci && npm run a11y`, after the data build) and
+repeats clicks that once went wrong (`npm run interactions`). Just before the checks it gives all
+scripts one shared version, so browsers never mix cached scripts with new ones.
 
 ## Changing the data source
 

@@ -18,6 +18,7 @@ There are three separate outputs. Reproduce the issue in the right one first.
 
 `collectShareData` collects scope, results, recent form and findings from the active view.
 It uses [summary.js](../../../public/js/summary.js) for the same [forecast](ratings.md) as the page.
+Names come from the same [shortNames](../../../public/js/names.js) as the page.
 Check `scopeFromState` when adding a [filter](filters.md). Inspect the data before
 adjusting [drawShareCard](../../../public/js/share-card.js), which paints the 1080 × 1350 canvas.
 Check long names, Cyrillic glyphs, both themes and the single-player layout.

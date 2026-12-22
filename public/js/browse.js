@@ -36,6 +36,15 @@ export function matchesQuery(text, query) {
   return words.every((word) => haystack.includes(word));
 }
 
+// Draws the next page of a list. When that was the last one and the "Show more" button goes
+// away, focus moves to the first of the new rows instead of back to the top of the page.
+export function showMore(button, rows, draw) {
+  const before = rows.children.length;
+  const hadFocus = document.activeElement === button;
+  draw();
+  if (hadFocus && button.hidden) rows.children[before]?.querySelector("a")?.focus();
+}
+
 // Fills a <select> with options after its first ("All …") option.
 export function fillSelect(select, options, selected) {
   const first = select.options[0];

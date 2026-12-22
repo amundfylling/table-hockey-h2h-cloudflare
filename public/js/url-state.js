@@ -20,6 +20,14 @@ export function setHistoryPushEnabled(enabled) {
   historyPushEnabled = Boolean(enabled);
 }
 
+// The query string of the view on screen.
+let shownSearch = null;
+
+// True when Back or Forward led to another view, not just to an anchor within this one.
+export function urlLeftView() {
+  return window.location.search !== shownSearch;
+}
+
 function writeUrl(url) {
   // Home section anchors (#records, #rivalries, #players) only belong on the home screen.
   url.hash = "";
@@ -28,6 +36,7 @@ function writeUrl(url) {
     .some((key) => (current.get(key) || "") !== (url.searchParams.get(key) || ""));
   if (historyPushEnabled && changesView) window.history.pushState({}, "", url);
   else window.history.replaceState({}, "", url);
+  shownSearch = window.location.search;
   syncDocumentTitle();
 }
 

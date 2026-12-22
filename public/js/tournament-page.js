@@ -361,8 +361,8 @@ function markNotFound() {
   document.head.append(meta);
 }
 
-function showError(message) {
-  document.getElementById("t-title").textContent = "Tournament not found";
+function showError(message, title = "Tournament not found") {
+  document.getElementById("t-title").textContent = title;
   document.getElementById("t-error-text").textContent = message;
   document.getElementById("t-error").hidden = false;
 }
@@ -378,6 +378,7 @@ async function init() {
       return;
     }
     const response = await fetch(tournamentDataPath(id));
+    if (!response.ok && response.status !== 404) throw new Error(`HTTP ${response.status}`);
     const bucket = response.ok ? await response.json() : null;
     const data = bucket?.[id];
     // The tournament's games are now on another source's page of the same event.
@@ -405,7 +406,7 @@ async function init() {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch (error) {
     console.error(error);
-    showError("The tournament could not be loaded. Please refresh to try again.");
+    showError("Please refresh to try again.", "The tournament could not be loaded");
   } finally {
     main.removeAttribute("aria-busy");
   }

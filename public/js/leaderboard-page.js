@@ -7,7 +7,9 @@ import { initChrome } from "./chrome.js";
 import { initRivalries } from "./rivalries.js";
 import { getCountryFlag } from "./players.js";
 import { decodeHtmlEntities, debounce, formatDate, formatNumber } from "./utils.js";
-import { fillSelect, matchesQuery, PAGE_SIZE, readParams, rowsFromTable, writeParams } from "./browse.js";
+import {
+  fillSelect, matchesQuery, PAGE_SIZE, readParams, rowsFromTable, showMore, writeParams,
+} from "./browse.js";
 
 const ACTIVE_DAYS = 365;
 
@@ -230,7 +232,7 @@ function bind() {
   });
   $("b-more").addEventListener("click", () => {
     state.shown += PAGE_SIZE;
-    render();
+    showMore($("b-more"), $("b-rows"), render);
   });
 }
 

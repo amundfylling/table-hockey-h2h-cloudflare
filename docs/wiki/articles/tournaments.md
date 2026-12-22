@@ -40,6 +40,8 @@ where teams are known, leaving the champion blank if it cannot establish a team 
 After [deduplication](reconciliation.md), a page that gave more games to a surviving page
 than it retained can carry `part_of`. It stays readable. If no games remain, `moved_pages`
 can emit an `id` and `moved_to` stub. The browser follows it and the Function returns 301.
+A 404 or a missing entry reads "Tournament not found". Any other failed response says the page
+could not be loaded, since the tournament may well exist.
 [Browse](browse.md) omits fragments and team events. A missing browse row alone is
 insufficient evidence of data loss.
 

@@ -16,7 +16,9 @@ each pair once, lower ID first. Its leading pair carries a result string for the
 ## Browse tables
 
 [rowsFromTable](../../../public/js/browse.js) zips `fields` with each positional row. A new column
-must keep writer and row order in sync. These pages keep their own URL filters.
+must keep writer and row order in sync. These pages keep their own URL filters. Read all of
+them before the data loads, or a quick search rewrites the address without the rest.
+`showMore` keeps keyboard focus in the list when the last page is shown.
 
 - [Leaderboard](../../../public/leaderboard.html) reads `leaderboard.json`. `build_leaderboard`
   lists rated profiles once per [alias group](identity.md). Change uses the last rating

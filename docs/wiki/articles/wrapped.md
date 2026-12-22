@@ -21,7 +21,8 @@ JSON feed.
   paints the animation. Chapter order differs from poster order. Match them by ID.
 - [drawPoster](../../../public/js/wrapped-art.js) renders post or story images. `setupPosters`
   prepares a PNG before sharing, discards late generation callbacks and updates `poster`
-  and `format=story` in the URL. This is separate from [regular share cards](sharing.md).
+  and `format=story` in the URL. The season poster splits the name with
+  [splitName](../../../public/js/names.js), so "Matoušek ml." stays together. This is separate from [regular share cards](sharing.md).
 
 [functions/wrapped.js](../../../functions/wrapped.js) keeps validated poster parameters in the
 social URL while the canonical URL identifies the player. Crawlers see the campaign cover.

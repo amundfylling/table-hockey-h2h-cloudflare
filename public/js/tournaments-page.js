@@ -9,7 +9,9 @@ import {
   compareTournamentLevelKeys, debounce, decodeHtmlEntities, formatDate, formatNumber,
   getTournamentLevelLabel, normalizeTournamentLevel,
 } from "./utils.js";
-import { fillSelect, matchesQuery, PAGE_SIZE, readParams, rowsFromTable, writeParams } from "./browse.js";
+import {
+  fillSelect, matchesQuery, PAGE_SIZE, readParams, rowsFromTable, showMore, writeParams,
+} from "./browse.js";
 
 const state = {
   tournaments: [],
@@ -100,7 +102,7 @@ function bind() {
   });
   $("b-more").addEventListener("click", () => {
     state.shown += PAGE_SIZE;
-    render();
+    showMore($("b-more"), $("b-rows"), render);
   });
 }
 
@@ -133,6 +135,8 @@ async function init() {
   initChrome();
   const params = readParams();
   state.query = params.get("q") || "";
+  // Read now, so searching before the list has loaded keeps the other filters in the URL.
+  ["year", "country", "level"].forEach((key) => { state[key] = params.get(key) || ""; });
   bind();
   const main = $("main");
   try {
@@ -143,12 +147,12 @@ async function init() {
     state.tournaments = rowsFromTable(data, "tournaments").map((t) => prepare(t, people));
     const distinct = (key) => [...new Set(state.tournaments.map((t) => t[key]).filter(Boolean))];
     fillSelect($("b-year"), distinct("year").sort().reverse()
-      .map((year) => ({ value: year, label: year })), params.get("year") || "");
+      .map((year) => ({ value: year, label: year })), state.year);
     fillSelect($("b-country"), distinct("country").sort((a, b) => a.localeCompare(b))
-      .map((country) => ({ value: country, label: country })), params.get("country") || "");
+      .map((country) => ({ value: country, label: country })), state.country);
     fillSelect($("b-level"), distinct("levelKey").sort(compareTournamentLevelKeys)
       .map((level) => ({ value: level, label: getTournamentLevelLabel(level) })),
-    params.get("level") || "");
+    state.level);
     state.year = $("b-year").value;
     state.country = $("b-country").value;
     state.level = $("b-level").value;

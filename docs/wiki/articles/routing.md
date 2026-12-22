@@ -7,7 +7,8 @@ tags: [architecture, deployment, links]
 [wrangler.toml](../../../wrangler.toml) points Pages at `public/`. [_routes.json](../../../public/_routes.json)
 includes all paths then excludes static assets, including data, JS, fonts, guide images and
 named stylesheets. Check [_headers](../../../public/_headers) for CSP and cache rules.
-Data gets 300 seconds. JS requests revalidate. The [manifest](../../../public/manifest.webmanifest)
+Data gets 300 seconds. JS asks to revalidate, but browsers get 4 hours, so scripts are
+[versioned at deploy](deployment.md). The [manifest](../../../public/manifest.webmanifest)
 defines the standalone launch URL and icons. Local static servers cannot reproduce Functions.
 
 | Request | Handler | Behavior |

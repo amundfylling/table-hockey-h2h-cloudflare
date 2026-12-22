@@ -7,10 +7,11 @@ import { computeSummary, currentForecast } from "./summary.js";
 import { computeSeriesSummary, formatSeriesScore } from "./series.js";
 import { enrichPlayerRecord, getAliasGroup, getWorldRank, updateSelectionControls } from "./players.js";
 import { getActiveFilterCount } from "./filters.js";
-import { getChronologicalItems } from "./form.js?v=20260801-generational-run-v3";
-import { buildVerdict, groupTournaments, lastName, monthYear, opponentRecords } from "./insights.js";
+import { getChronologicalItems } from "./form.js";
+import { buildVerdict, groupTournaments, monthYear, opponentRecords } from "./insights.js";
+import { shortNames } from "./names.js";
 import { storyFindings } from "./story.js";
-import { formatDate } from "./utils.js";
+import { formatDate, plural } from "./utils.js";
 import { fetchJson, fetchPlayerPayload } from "./data.js";
 import { el, icon } from "./dom.js";
 import { CARD_FONTS, CARD_HEIGHT, CARD_WIDTH, drawShareCard } from "./share-card.js";
@@ -24,15 +25,6 @@ export function sanitizeName(name, fallback = "player") {
     .replace(/[^\p{Letter}\p{Mark}\p{Number}_-]/gu, "")
     .replace(/^_+|_+$/g, "");
   return sanitized || fallback;
-}
-
-// What to call each player in short: the surname, or the first name when both share it.
-export function shortNames(nameA, nameB) {
-  const a = lastName(nameA);
-  const b = lastName(nameB);
-  if (a.toLowerCase() !== b.toLowerCase()) return [a, b];
-  const first = (name) => String(name || "").trim().split(/\s+/)[0] || name;
-  return [first(nameA), first(nameB)];
 }
 
 const fmt = (value) => Number(value || 0).toLocaleString("en-US");
@@ -151,7 +143,7 @@ export function collectShareData(updated = "") {
   const nameA = state.playerA?.name || "Player A";
   const nameB = state.playerB?.name || "Player B";
   const [shortA, shortB] = shortNames(nameA, nameB);
-  const story = storyFindings(items, single ? {} : { nameA: shortA, nameB: shortB });
+  const story = storyFindings(items);
   const ratingA = ratingOf(state.playerA.id);
   const base = {
     kind: single ? "player" : "matchup",
@@ -169,8 +161,8 @@ export function collectShareData(updated = "") {
     const born = String(enrichPlayerRecord(state.playerA)?.date_of_birth || "").match(/(\d{4})/)?.[1];
     const records = opponentRecords(items, (id) => getAliasGroup(id)[0]);
     const kpis = [
-      { label: series ? "Series" : "Games", value: fmt(total), sub: `${fmt(tournaments)} ${tournaments === 1 ? "tournament" : "tournaments"}` },
-      { label: "Win rate", value: total ? pct1(share(winsA)) : "–", sub: `${fmt(records.length)} opponents` },
+      { label: series ? "Series" : "Games", value: fmt(total), sub: plural(tournaments, "tournament") },
+      { label: "Win rate", value: total ? pct1(share(winsA)) : "–", sub: plural(records.length, "opponent") },
     ];
     if (ratingA) {
       const rank = getWorldRank(enrichPlayerRecord(state.playerA));
@@ -186,9 +178,13 @@ export function collectShareData(updated = "") {
     if (history.length >= 3) {
       const peak = ratingA.peak;
       const now = Math.round(ratingA.rating);
-      const note = peak && Math.round(peak.rating) > now
-        ? `Peak ${fmt(Math.round(peak.rating))} in ${monthYear(peak.date)}`
-        : "At a career high";
+      // No peak means too few games for a settled rating, so there is no high to claim.
+      let note = "";
+      if (peak) {
+        note = Math.round(peak.rating) > now
+          ? `Peak ${fmt(Math.round(peak.rating))} in ${monthYear(peak.date)}`
+          : "At a career high";
+      }
       ratingChart = {
         label: "Rating over time",
         note,
@@ -223,9 +219,9 @@ export function collectShareData(updated = "") {
   const ratingB = ratingOf(state.playerB.id);
   const headline = buildVerdict({
     ordered,
-    nameA: shortA,
-    nameB: shortB,
-    unit: series ? "series" : "wins",
+    nameA,
+    nameB,
+    series,
     tournaments: series ? [] : groupTournaments(items),
   });
   const headlineText = headline.map((part) => part.text).join("");
@@ -235,7 +231,7 @@ export function collectShareData(updated = "") {
     a: { name: nameA, meta: playerMeta(state.playerA), rating: ratingA ? fmt(Math.round(ratingA.rating)) : "" },
     b: { name: nameB, meta: playerMeta(state.playerB), rating: ratingB ? fmt(Math.round(ratingB.rating)) : "" },
     record: { winsLabelA: fmt(winsA), winsLabelB: fmt(winsB) },
-    facts: [`${fmt(total)} ${series ? "playoff series" : unit}`, spanOf(ordered), `${fmt(tournaments)} ${tournaments === 1 ? "tournament" : "tournaments"}`]
+    facts: [`${fmt(total)} ${series ? "playoff series" : unit}`, spanOf(ordered), plural(tournaments, "tournament")]
       .filter(Boolean)
       .join(" · "),
     recordBar: {

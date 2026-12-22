@@ -19,7 +19,12 @@ IDs separate from the visible label. Treat a typed opponent and a chosen opponen
 3. [recent.js](../../../public/js/recent.js) restores recent pairs. [switcher.js](../../../public/js/switcher.js)
    changes a side from the hero. [requestView](../../../public/js/dom.js) dispatches `h2h:open` so
    components can ask `openView` to navigate without importing the entry point.
-   [nav.js](../../../public/js/nav.js) handles home anchors and finder visibility.
+   [nav.js](../../../public/js/nav.js) handles home anchors and finder visibility. Closing the
+   finder returns focus to the search button.
+
+Search compares text through [normalizeText](../../../public/js/utils.js). It drops accents and
+spells out letters that Unicode does not split, so "Oystein" finds Øystein. Choosing a first
+player clears the results, the address and the saved selection together.
 
 ## URL contract
 
@@ -29,9 +34,12 @@ Passing `null` for the opponent clears it. Omitting it can read the input. Group
 aliases, falls back to the primary ID for invalid members and rejects self-comparisons.
 
 `writeUrl` pushes a new selection when enabled and replaces the current entry for
-[filters](filters.md). Startup and `restoreFromHistory` suppress pushes. `parseViewParams`
+[filters](filters.md). Startup and `restoreFromHistory` suppress pushes. A jump to an anchor,
+such as the skip link's `#main`, also fires `popstate`. `urlLeftView` tells it from a real step
+back, so the view stays as it is. `parseViewParams`
 restores defaults for omitted fields. [pageTitle](../../../public/js/page-title.js) also serves
 [edge metadata](routing.md). Test typing an exact name, selecting it, switching sides,
-then Back and Forward with [frontend logic](../../../tests-js/frontend-logic.test.mjs).
+then Back and Forward with [frontend logic](../../../tests-js/frontend-logic.test.mjs) and the
+[interaction check](../../../scripts/interaction-check.mjs).
 
 [Wiki](../index.md) · [#frontend](../tags.md#frontend) · [#identity](../tags.md#identity) · [#links](../tags.md#links)

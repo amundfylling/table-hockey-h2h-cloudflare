@@ -15,10 +15,26 @@ ones. Main runs queue so a skipped daily refresh cannot displace a code deployme
    requires pending calendar IDs, when supplied, to have been seen already. A new
    [ITHF candidate](ithf.md) can force a rebuild. Unreadable live metadata means rebuild.
 3. `changed=false` skips downstream checks and deployment. Otherwise CI runs full-data
-   invariants, [data_drift.py](../../../scripts/data_drift.py), smoke and accessibility checks.
+   invariants, [data_drift.py](../../../scripts/data_drift.py), then
+   [version-scripts.mjs](../../../scripts/version-scripts.mjs) and the smoke, interaction and
+   accessibility checks, which see the site exactly as it is deployed.
 4. Non-PR changed builds deploy `public/` with Cloudflare secrets. After deployment
    [indexnow.py](../../../scripts/indexnow.py) submits recent [sitemap](routing.md) URLs using
    `--days 7`. A notification failure does not fail the deploy.
+
+## Why every script gets the same version
+
+`_headers` asks browsers to revalidate scripts, but the live site answers with
+`max-age=14400`, so a browser keeps each script for 4 hours. Without versions, a visitor who had
+opened Wrapped shortly before the giant killer release got the new `summary.js` with the cached
+`insights.js`. That one had no `rivalryEdge` to import, so the whole page failed to start.
+
+[version-scripts.mjs](../../../scripts/version-scripts.mjs) hashes all of `public/js/` and adds the
+hash as `?v=` to every script address in the pages and every import. A change to one script gives
+all of them new addresses. A data-only deploy keeps the old ones. It edits the CI checkout, so
+the repository stays free of versions. Modules that the [Functions](routing.md) import must not
+import others, because Wrangler bundles them after this step. The
+[regression tests](../../../tests-js/regressions.test.mjs) check all of this.
 
 ## Diagnose an unexpected drop
 

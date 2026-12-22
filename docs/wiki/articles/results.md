@@ -16,9 +16,11 @@ Check which list a statistic uses before changing arithmetic.
 | Lead, comeback, season or nation finding | [insights.js](../../../public/js/insights.js) | Reuse pure helpers across charts, story and cards |
 | Chart labels, resize or pointer behavior | [charts.js](../../../public/js/charts.js) | `renderCharts` and `bindChartTooltip` plus [design rules](interface.md) |
 | Section order or scroll tracking | [story.js](../../../public/js/story.js) | Match `SECTIONS` to `data-story` in [index.html](../../../public/index.html) |
-| Wording beside a section | [story-lines.js](../../../public/js/story-lines.js) | Separate `matchupStory` and `playerStory` |
+| Wording beside a section | [story-lines.js](../../../public/js/story-lines.js) | Separate `matchupStory` and `playerStory`. A rating without a `peak` is not settled, so it is never a career high |
+| Which player a sentence means | [names.js](../../../public/js/names.js) | `shortNames` switches to first names when both share a surname |
+| Best and toughest opponent | `opponentExtremes` in insights | `extremesFrom` sets the same minimum for page and story: 40 games or 8 series |
 | Event breakdown within one pair | [tournaments.js](../../../public/js/tournaments.js) | Separate from the [standalone event](tournaments.md) |
-| Career opponent rows | [opponents.js](../../../public/js/opponents.js) | Own sort and minimum-games control |
+| Career opponent rows | [opponents.js](../../../public/js/opponents.js) | Own sort and minimum-games control. Links go through `requestView` |
 
 ## Inspecting a game
 
